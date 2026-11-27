@@ -699,6 +699,13 @@ says the API would allow it: the author, or any `tenant-admin`. Hiding the contr
 the API's `DeleteCommentCommandHandler` is what enforces the rule. Delete is two taps (ask, then
 confirm) because there is no undo.
 
+**Notice composer (P1-033.2).** `/admin` ends with
+[`NoticeComposer`](../apps/web/components/admin/notice-composer.tsx), which posts to
+`POST /announcements` and invalidates `FEED_QUERY_KEY`. That completes P1-033: roll call, dues desk,
+composer. The field limits (`NOTICE_TITLE_MAX`, `NOTICE_BODY_MAX`, `COMMENT_BODY_MAX` in
+[`lib/announcements/feed.ts`](../apps/web/lib/announcements/feed.ts)) copy the domain's constants
+by hand. If the API changes them, change them here too; the API's 400 is the backstop.
+
 ⚠ **Gotcha — don't act on a cached `/me` after sign-in.** TanStack keeps `/me` for 60 s, and one
 tab can see two users (sign out, sign in as someone else). `RoleLanding` sets
 `refetchOnMount: "always"` and waits until `isFetching` is false before redirecting.
