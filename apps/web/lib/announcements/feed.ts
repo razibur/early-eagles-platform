@@ -35,6 +35,10 @@ export const FEED_QUERY_KEY = ["announcements"] as const
 /** The API's limit on a reply (AnnouncementComment.BodyMaxLength). */
 export const COMMENT_BODY_MAX = 2000
 
+/** The API's limits on a notice (Announcement.TitleMaxLength / BodyMaxLength). */
+export const NOTICE_TITLE_MAX = 200
+export const NOTICE_BODY_MAX = 5000
+
 /** Page size the feed asks for; the API allows 1 to 50. */
 export const FEED_PAGE_SIZE = 10
 
@@ -124,4 +128,16 @@ export function deleteProblem(error: unknown): string {
     if (error.status === 404) return "That reply is already gone."
   }
   return "Couldn't delete the reply. Try again."
+}
+
+/** Why a notice wasn't posted. */
+export function postProblem(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 400)
+      return `A notice needs a title (up to ${NOTICE_TITLE_MAX} characters) and a message (up to ${NOTICE_BODY_MAX.toLocaleString("en-US")}).`
+    if (error.status === 401) return "Sign in again to post."
+    if (error.status === 403) return "Only the club's admins can post notices."
+    if (error.status === 404) return "Notices aren't open at this address yet."
+  }
+  return "Couldn't post the notice. Try again."
 }
