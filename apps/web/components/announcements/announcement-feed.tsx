@@ -1,18 +1,19 @@
 "use client"
 
-import { useInfiniteQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 
 import { useApiFetch } from "@/components/providers/api-provider"
 import { ApiError } from "@/lib/api/client"
-import { FEED_QUERY_KEY, feedPath, formatPosted, isAnnouncementPage, replyCount, type Announcement, type AnnouncementPage } from "@/lib/announcements/feed"
+import { canDeleteReply, FEED_QUERY_KEY, feedPath, formatPosted, isAnnouncementPage, replyCount, type Announcement, type AnnouncementPage, type Viewer } from "@/lib/announcements/feed"
 import { cn } from "@/lib/utils"
 
+import { DeleteReply } from "./delete-reply"
 import { ReplyBox } from "./reply-box"
 
 // The club's notices (P1-020.1), from GET /announcements: newest first, the
 // latest one set as the lead, each with its replies underneath. Older notices
-// load a page at a time. Members reply under each (P1-020.2); posting is on
-// /admin (P1-033.2).
+// load a page at a time. Members reply under each (P1-020.2) and can delete their
+// own replies, admins any (P1-020.3); posting is on /admin (P1-033.2).
 
 export function AnnouncementFeed() {
   const apiFetch = useApiFetch()
@@ -27,6 +28,7 @@ export function AnnouncementFeed() {
     getNextPageParam: (last) => last.nextCursor,
     retry: false,
   })
+  const me = useQuery({ queryKey: ["me"], queryFn: () => apiFetch<Viewer>("/me"), retry: false })
 
   if (feed.isPending) return <span aria-label="Loading notices" className="mt-10 block h-72 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
   if (feed.isError) return <Notice>{problemText(feed.error)}</Notice>
@@ -39,7 +41,7 @@ export function AnnouncementFeed() {
       <ol aria-label="Club notices" className="flex flex-col gap-6 md:gap-8">
         {notices.map((notice, index) => (
           <li key={notice.id}>
-            <NoticeArticle notice={notice} lead={index === 0} />
+            <NoticeArticle notice={notice} lead={index === 0} viewer={me.data} />
           </li>
         ))}
       </ol>
@@ -61,7 +63,7 @@ export function AnnouncementFeed() {
   )
 }
 
-function NoticeArticle({ notice, lead }: { notice: Announcement; lead: boolean }) {
+function NoticeArticle({ notice, lead, viewer }: { notice: Announcement; lead: boolean; viewer: Viewer | undefined }) {
   const headingId = `notice-${notice.id}`
   return (
     <article aria-labelledby={headingId} className={cn("rounded-lg bg-card ring-1 ring-rule", lead ? "p-6 md:p-10" : "p-5 md:p-8")}>
@@ -94,6 +96,9 @@ function NoticeArticle({ notice, lead }: { notice: Announcement; lead: boolean }
                   </time>
                 </p>
                 <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-foreground/90">{comment.body}</p>
+                {canDeleteReply(viewer, comment) && (
+                  <DeleteReply announcementId={notice.id} commentId={comment.id} author={comment.authorName ?? "a former member"} />
+                )}
               </li>
             ))}
           </ul>

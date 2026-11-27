@@ -693,6 +693,12 @@ invalidates `FEED_QUERY_KEY` on settle, which refetches every loaded page in tur
 reply exactly as the API stored it (trimmed, with the author's Clerk name). A 404 refetches too,
 so a deleted notice drops off the board.
 
+**Deleting replies (P1-020.3).** The board asks `/me` under the shared `["me"]` key and shows
+[`DeleteReply`](../apps/web/components/announcements/delete-reply.tsx) where `canDeleteReply`
+says the API would allow it: the author, or any `tenant-admin`. Hiding the control is a courtesy;
+the API's `DeleteCommentCommandHandler` is what enforces the rule. Delete is two taps (ask, then
+confirm) because there is no undo.
+
 ⚠ **Gotcha — don't act on a cached `/me` after sign-in.** TanStack keeps `/me` for 60 s, and one
 tab can see two users (sign out, sign in as someone else). `RoleLanding` sets
 `refetchOnMount: "always"` and waits until `isFetching` is false before redirecting.
