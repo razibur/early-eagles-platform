@@ -1,0 +1,89 @@
+// The club's notices (P1-020.1), as GET /announcements returns them (P1-013):
+// newest first, keyset paged, each with its replies oldest first. Pure helpers
+// so the shape check and date wording are testable without a browser.
+
+export type AnnouncementComment = {
+  id: string
+  authorClerkUserId: string
+  /** null when Clerk has no name, or the author left the club. */
+  authorName: string | null
+  body: string
+  createdAt: string
+}
+
+export type Announcement = {
+  id: string
+  title: string
+  body: string
+  authorClerkUserId: string
+  authorName: string | null
+  createdAt: string
+  comments: AnnouncementComment[]
+}
+
+export type AnnouncementPage = {
+  items: Announcement[]
+  /** null on the last page. */
+  nextCursor: string | null
+}
+
+/** Page size the feed asks for; the API allows 1 to 50. */
+export const FEED_PAGE_SIZE = 10
+
+export function feedPath(cursor: string | null): `/${string}` {
+  const query = new URLSearchParams({ limit: String(FEED_PAGE_SIZE) })
+  if (cursor) query.set("cursor", cursor)
+  return `/announcements?${query}`
+}
+
+export function isAnnouncementPage(value: unknown): value is AnnouncementPage {
+  if (typeof value !== "object" || value === null) return false
+  const page = value as Record<string, unknown>
+  return (
+    Array.isArray(page.items) &&
+    (page.nextCursor === null || typeof page.nextCursor === "string") &&
+    page.items.every(
+      (a) =>
+        typeof a === "object" &&
+        a !== null &&
+        typeof a.id === "string" &&
+        typeof a.title === "string" &&
+        typeof a.body === "string" &&
+        typeof a.createdAt === "string" &&
+        Array.isArray(a.comments),
+    )
+  )
+}
+
+/**
+ * When something was posted: "Today, 8:15 PM", "Yesterday, 9:02 AM",
+ * "Sun, Nov 22, 7:30 PM", with the year only when it isn't this year's.
+ * Read in `timeZone`, the device's own when not given.
+ */
+export function formatPosted(iso: string, now: Date = new Date(), timeZone?: string): string {
+  const posted = new Date(iso)
+  const time = posted.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone })
+  const [postedDay, today] = [calendarDay(posted, timeZone), calendarDay(now, timeZone)]
+  const days = Math.round((today.ordinal - postedDay.ordinal) / 86_400_000)
+  if (days === 0) return `Today, ${time}`
+  if (days === 1) return `Yesterday, ${time}`
+  const date = posted.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: postedDay.year === today.year ? undefined : "numeric",
+    timeZone,
+  })
+  return `${date}, ${time}`
+}
+
+/** The calendar date an instant falls on in a time zone, as a UTC-midnight timestamp for day arithmetic. */
+function calendarDay(instant: Date, timeZone?: string): { year: number; ordinal: number } {
+  const parts = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "numeric", day: "numeric", timeZone }).formatToParts(instant)
+  const part = (type: string) => Number(parts.find((p) => p.type === type)!.value)
+  return { year: part("year"), ordinal: Date.UTC(part("year"), part("month") - 1, part("day")) }
+}
+
+export function replyCount(count: number): string {
+  return count === 1 ? "1 reply" : `${count} replies`
+}
