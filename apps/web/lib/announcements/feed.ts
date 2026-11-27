@@ -106,3 +106,22 @@ export function replyProblem(error: unknown): string {
   }
   return "Couldn't send your reply. Try again."
 }
+
+/** Who the board is shown to, from GET /me. */
+export type Viewer = { userId: string; tenantRole: "tenant-admin" | "member" | null }
+
+/** The API lets the author, or any admin of the club, delete a reply. */
+export function canDeleteReply(viewer: Viewer | undefined, comment: Pick<AnnouncementComment, "authorClerkUserId">): boolean {
+  if (!viewer) return false
+  return viewer.tenantRole === "tenant-admin" || viewer.userId === comment.authorClerkUserId
+}
+
+/** Why a reply wasn't deleted. */
+export function deleteProblem(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return "Sign in again to delete."
+    if (error.status === 403) return "Only the author or an admin can delete this reply."
+    if (error.status === 404) return "That reply is already gone."
+  }
+  return "Couldn't delete the reply. Try again."
+}
