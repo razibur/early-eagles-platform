@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 import { Masthead } from "@/components/editorial/masthead"
 import { RevealStack, RevealItem } from "@/components/editorial/reveal"
 import { ThisSundayCard } from "@/components/home/this-sunday-card"
@@ -15,6 +17,16 @@ export default function HomePage() {
         {/* P1-014: the next session, your answer and your dues */}
         <RevealItem as="section">
           <ThisSundayCard />
+        </RevealItem>
+
+        {/* P1-020.1: the notice board, until P1-032 puts the latest notice here */}
+        <RevealItem as="div">
+          <Link
+            href="/announcements"
+            className="label inline-flex min-h-11 items-center gap-2 text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Notice board →
+          </Link>
         </RevealItem>
       </RevealStack>
     </main>

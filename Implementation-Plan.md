@@ -1134,6 +1134,16 @@ Members use Android and iPhone; the owner and the admin use Android. Every brows
 
 P0-070.6 was found by P0-070.5's first run and is committed separately.
 
+### Announcements — P1-020 split (2026-11-27)
+
+"Feed, create, comment" is three surfaces. Posting lives on `/admin` (P1-033.2), so P1-020 splits into:
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-020.1 (new) | Web: read-only notice board on `/announcements`, newest first, replies under each, older notices a page at a time; linked from `/` | P1-013 | Playwright: order, lead notice, replies, "Older notices" sends the cursor, empty board and API refusals each say so |
+| P1-020.2 (new) | Web: reply to a notice from the board | P1-012.2, P1-020.1 | Playwright: a reply is sent, the board refetches and shows it; a blank reply isn't sent |
+| P1-020.3 (new) | Web: delete your own reply, or any reply as an admin | P1-012.3, P1-020.2 | Playwright: the delete control shows only on your replies (all replies for an admin) and removes the reply |
+
 ---
 
 ## Sequencing notes

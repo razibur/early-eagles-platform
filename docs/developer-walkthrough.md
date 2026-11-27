@@ -676,6 +676,16 @@ inside `<th aria-sort>`, the accessible pattern for a sortable table. The page d
 year: a Server Component computes `new Date()` at build time, so the label would go stale after
 New Year until the next deploy.
 
+**Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
+[`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
+`useInfiniteQuery` in the app: `initialPageParam: null`, each page asks
+`GET /announcements?limit=10&cursor=…` ([`feedPath`](../apps/web/lib/announcements/feed.ts)), and
+`getNextPageParam` hands back the API's opaque `nextCursor` unchanged (`null` ends the list, which
+hides **Older notices**). The query key is `["announcements"]`, so the reply and composer tasks
+can refresh it with `invalidateQueries`. `formatPosted` takes an optional `timeZone` and does its
+day maths on `Intl` calendar parts, not `getDate()`: the pure tests run in Node, where
+Playwright's `timezoneId` doesn't apply, so they pass `America/New_York` explicitly.
+
 ⚠ **Gotcha — don't act on a cached `/me` after sign-in.** TanStack keeps `/me` for 60 s, and one
 tab can see two users (sign out, sign in as someone else). `RoleLanding` sets
 `refetchOnMount: "always"` and waits until `isFetching` is false before redirecting.
