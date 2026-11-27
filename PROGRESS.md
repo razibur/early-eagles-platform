@@ -558,7 +558,7 @@ All of these must be true before declaring Phase 0 done:
 
 ---
 
-## Phase 1 — Attendance core (Tenant 0 only)  ▰▰▰▰▰▰▱▱▱▱  ~68% (31 / ~47 tasks)
+## Phase 1 — Attendance core (Tenant 0 only)  ▰▰▰▰▰▰▱▱▱▱  ~70% (32 / ~47 tasks)
 
 **Goal:** Make the Sunday attendance workflow real for Early Eagles. Domain
 (Member, Session, Attendance, Payment), API endpoints, frontend pages, tests.
@@ -630,7 +630,8 @@ Roughly 30 tasks. Detail in [Implementation-Plan.md](Implementation-Plan.md#phas
 - `[~]` **P1-020** Announcements feed, create, comment (split 2026-11-27; posting is P1-033.2)
   - `[x]` **P1-020.1** Read-only notice board on `/announcements`
     ↳ verify: `npm --workspace web run test:e2e`: [`announcements.spec.ts`](./apps/web/e2e/announcements.spec.ts) (8 × 3 widths + 4 pure, API stubbed, New York time zone). [`/announcements`](./apps/web/app/announcements/page.tsx) ("From the club") shows [`AnnouncementFeed`](./apps/web/components/announcements/announcement-feed.tsx), from `GET /announcements?limit=10`: newest first, the latest set large as the lead, each with its dateline ("Today, 8:15 AM", "Sun, Nov 15, 2:30 PM", the year only when it isn't this year's), body with line breaks kept, byline, and replies oldest first under a rule ("2 replies"). Authors with no name show as "Former member". **Older notices** fetches the next page with the API's `nextCursor` and disappears on the last page. Empty board and 401 / 403 / 404 / other errors each get a message. A **Notice board →** link on `/` leads there (not in the bottom bar, which is full). Pure helpers in [`lib/announcements/feed.ts`](./apps/web/lib/announcements/feed.ts). Mutation-checked (paging, yesterday rule). Full web suite 365 passed.
-  - `[ ]` **P1-020.2** Reply to a notice from the board
+  - `[x]` **P1-020.2** Reply to a notice from the board
+    ↳ verify: `npm --workspace web run test:e2e`: [`announcement-replies.spec.ts`](./apps/web/e2e/announcement-replies.spec.ts) (4 × 3 widths + 1 pure, API stubbed). Every notice on `/announcements` has a **Reply** button ([`ReplyBox`](./apps/web/components/announcements/reply-box.tsx)) that opens a focused text box (2,000 characters max, the API's limit) with **Send reply** and **Cancel**. The reply is sent trimmed to `POST /announcements/{id}/comments`; the board's one query (`FEED_QUERY_KEY`) is refetched and the reply appears under the notice in the API's order, and the form closes. A blank reply isn't sent ("Write something first."). A refusal keeps the form and the text, with the reason (`replyProblem`: 400 / 401 / 403 / 404 / other). Mutation-checked (trimming, refetch). Full web suite 378 passed.
   - `[ ]` **P1-020.3** Delete your own reply, or any as admin
 - `[ ]` **P1-021** Profile page: Clerk name + avatar, link to Clerk's profile
 - `[ ]` **P1-032** Member `/` landing (ADR-0004): RSVP-first hero, dues status, attendance, latest announcement

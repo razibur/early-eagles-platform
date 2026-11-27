@@ -1,3 +1,5 @@
+import { ApiError } from "@/lib/api/client"
+
 // The club's notices (P1-020.1), as GET /announcements returns them (P1-013):
 // newest first, keyset paged, each with its replies oldest first. Pure helpers
 // so the shape check and date wording are testable without a browser.
@@ -26,6 +28,12 @@ export type AnnouncementPage = {
   /** null on the last page. */
   nextCursor: string | null
 }
+
+/** One cache entry for every loaded page; replies and new notices refresh it. */
+export const FEED_QUERY_KEY = ["announcements"] as const
+
+/** The API's limit on a reply (AnnouncementComment.BodyMaxLength). */
+export const COMMENT_BODY_MAX = 2000
 
 /** Page size the feed asks for; the API allows 1 to 50. */
 export const FEED_PAGE_SIZE = 10
@@ -86,4 +94,15 @@ function calendarDay(instant: Date, timeZone?: string): { year: number; ordinal:
 
 export function replyCount(count: number): string {
   return count === 1 ? "1 reply" : `${count} replies`
+}
+
+/** Why a reply wasn't sent, in words a member can act on. */
+export function replyProblem(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 400) return `Replies can't be blank or longer than ${COMMENT_BODY_MAX.toLocaleString("en-US")} characters.`
+    if (error.status === 401) return "Sign in again to reply."
+    if (error.status === 403) return "Only the club's members can reply."
+    if (error.status === 404) return "That notice is gone. The board has been refreshed."
+  }
+  return "Couldn't send your reply. Try again."
 }
