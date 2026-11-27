@@ -686,6 +686,13 @@ can refresh it with `invalidateQueries`. `formatPosted` takes an optional `timeZ
 day maths on `Intl` calendar parts, not `getDate()`: the pure tests run in Node, where
 Playwright's `timezoneId` doesn't apply, so they pass `America/New_York` explicitly.
 
+**Replies (P1-020.2).** Each notice ends with
+[`ReplyBox`](../apps/web/components/announcements/reply-box.tsx): a button that opens a form, so
+ten notices don't mean ten open text boxes. The mutation doesn't patch the cache by hand; it
+invalidates `FEED_QUERY_KEY` on settle, which refetches every loaded page in turn and shows the
+reply exactly as the API stored it (trimmed, with the author's Clerk name). A 404 refetches too,
+so a deleted notice drops off the board.
+
 ⚠ **Gotcha — don't act on a cached `/me` after sign-in.** TanStack keeps `/me` for 60 s, and one
 tab can see two users (sign out, sign in as someone else). `RoleLanding` sets
 `refetchOnMount: "always"` and waits until `isFetching` is false before redirecting.

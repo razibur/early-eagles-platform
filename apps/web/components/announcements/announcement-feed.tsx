@@ -4,17 +4,20 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 
 import { useApiFetch } from "@/components/providers/api-provider"
 import { ApiError } from "@/lib/api/client"
-import { feedPath, formatPosted, isAnnouncementPage, replyCount, type Announcement, type AnnouncementPage } from "@/lib/announcements/feed"
+import { FEED_QUERY_KEY, feedPath, formatPosted, isAnnouncementPage, replyCount, type Announcement, type AnnouncementPage } from "@/lib/announcements/feed"
 import { cn } from "@/lib/utils"
+
+import { ReplyBox } from "./reply-box"
 
 // The club's notices (P1-020.1), from GET /announcements: newest first, the
 // latest one set as the lead, each with its replies underneath. Older notices
-// load a page at a time. Replying and posting come with P1-020.2 / P1-033.2.
+// load a page at a time. Members reply under each (P1-020.2); posting is on
+// /admin (P1-033.2).
 
 export function AnnouncementFeed() {
   const apiFetch = useApiFetch()
   const feed = useInfiniteQuery({
-    queryKey: ["announcements"],
+    queryKey: FEED_QUERY_KEY,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }): Promise<AnnouncementPage> => {
       const page = await apiFetch<unknown>(feedPath(pageParam))
@@ -96,6 +99,7 @@ function NoticeArticle({ notice, lead }: { notice: Announcement; lead: boolean }
           </ul>
         </section>
       )}
+      <ReplyBox announcementId={notice.id} title={notice.title} />
     </article>
   )
 }
