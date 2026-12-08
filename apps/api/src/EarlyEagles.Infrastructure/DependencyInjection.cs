@@ -6,6 +6,7 @@ using EarlyEagles.Application.Abstractions.Announcements;
 using EarlyEagles.Application.Abstractions.Auditing;
 using EarlyEagles.Application.Abstractions.Email;
 using EarlyEagles.Application.Abstractions.FeatureFlags;
+using EarlyEagles.Application.Abstractions.Members;
 using EarlyEagles.Application.Abstractions.Messaging;
 using EarlyEagles.Application.Abstractions.Notifications;
 using EarlyEagles.Application.Abstractions.Payments;
@@ -20,6 +21,7 @@ using EarlyEagles.Infrastructure.Development;
 using EarlyEagles.Infrastructure.Email;
 using EarlyEagles.Infrastructure.FeatureFlags;
 using EarlyEagles.Infrastructure.Identity;
+using EarlyEagles.Infrastructure.Members;
 using EarlyEagles.Infrastructure.Messaging;
 using EarlyEagles.Infrastructure.Notifications;
 using EarlyEagles.Infrastructure.Outbox;
@@ -119,6 +121,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentEmailDirectory, EfPaymentEmailDirectory>();
         services.AddScoped<IAnnouncementRepository, EfAnnouncementRepository>();
         services.AddScoped<IAnnouncementReader, EfAnnouncementReader>();
+        services.AddScoped<IMemberDirectory, EfMemberDirectory>();
         services.AddScoped<DevelopmentSeeder>();
 
         // Unit of work (P0-024.3) backing TransactionBehavior. Scoped so it

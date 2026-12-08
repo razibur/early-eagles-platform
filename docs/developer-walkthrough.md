@@ -676,6 +676,14 @@ inside `<th aria-sort>`, the accessible pattern for a sortable table. The page d
 year: a Server Component computes `new Date()` at build time, so the label would go stale after
 New Year until the next deploy.
 
+**Member directory (P1-018.1).** `GET /members` lists every current member of the club: Clerk id,
+name, avatar and role, never email. It follows the usual read path: endpoint → `ListMembersQuery` →
+the `IMemberDirectory` port → `EfMemberDirectory`, which reads `TenantMembers` through the tenant
+query filter. It sorts in memory rather than in SQL: a club has tens of members, and sorting with
+`StringComparer.OrdinalIgnoreCase` gives the same order on every Postgres collation. Test data
+for a case-insensitive sort needs names whose case-sensitive order is different (`dir Ahsan`
+before `Dir Zubair`). Otherwise a case-sensitive sort passes the test too.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks
