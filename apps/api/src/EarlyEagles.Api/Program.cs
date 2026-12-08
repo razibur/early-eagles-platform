@@ -3,6 +3,7 @@ using EarlyEagles.Api.Auditing;
 using EarlyEagles.Api.Authentication;
 using EarlyEagles.Api.ExceptionHandling;
 using EarlyEagles.Api.Health;
+using EarlyEagles.Api.Members;
 using EarlyEagles.Api.Notifications;
 using EarlyEagles.Api.Observability;
 using EarlyEagles.Api.OpenApi;
@@ -136,6 +137,7 @@ app.MapPushEndpoints();
 app.MapSessionEndpoints();
 app.MapPaymentEndpoints();
 app.MapAnnouncementEndpoints();
+app.MapMemberEndpoints();
 
 app.Run();
 
