@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { adminIds } from "../lib/roster/members"
 import { firstDirection, formatPlayed, rank, sortStandings, type StandingRow } from "../lib/roster/standings"
 
-// P1-019 / P1-018 — the roster as the year's standings. GET /leaderboard and
-// /me are stubbed; rows arrive in the API's order (most played, most paid,
+// P1-019 / P1-018 — the roster as the year's standings. GET /leaderboard, /me
+// and /members are stubbed; rows arrive in the API's order (most played, most paid,
 // name, unnamed last).
 
 const row = (id: string, displayName: string | null, sessionsAttended: number, timesPaid: number, lastPlayed: string | null): StandingRow => ({
@@ -23,7 +24,19 @@ const board = [
   row("u5", null, 0, 0, null),
 ]
 
-async function open(page: Page, leaderboard: { status: number; body: unknown } = { status: 200, body: board }, me = "u3") {
+// u4 runs the club; nobody else is an admin.
+const directory = board.map((r) => ({ clerkUserId: r.clerkUserId, displayName: r.displayName, imageUrl: null, role: r.clerkUserId === "u4" ? "TenantAdmin" : "Member" }))
+
+async function open(
+  page: Page,
+  leaderboard: { status: number; body: unknown } = { status: 200, body: board },
+  me = "u3",
+  members: { status: number; body: unknown } = { status: 200, body: directory },
+) {
+  await page.route(
+    (url) => url.pathname === "/api/members",
+    (route) => route.fulfill({ status: members.status, json: members.body, contentType: members.status < 400 ? "application/json" : "application/problem+json" }),
+  )
   await page.route("**/api/me", (route) => route.fulfill({ json: { userId: me, sessionId: "s", organization: null, tenantRole: "member" } }))
   await page.route(
     (url) => url.pathname === "/api/leaderboard",
@@ -46,7 +59,7 @@ test("every member in standing order, ties sharing a place, you marked", async (
   await expect(page.getByRole("heading", { level: 1, name: "The standings" })).toBeVisible()
   await expect(table.locator("tbody tr")).toHaveCount(5)
   expect(await table.locator("tbody td:first-child").allTextContents()).toEqual(["1", "2", "2", "4", "5"])
-  expect(await names(table)).toEqual(["Rahim Uddin", "Abdul Karim", "Sami KhanYou", "Faisal Ahmed", "Unnamed member"])
+  expect(await names(table)).toEqual(["Rahim Uddin", "Abdul Karim", "Sami KhanYou", "Faisal AhmedAdmin", "Unnamed member"])
   await expect(table.locator('tr[aria-current="true"]')).toContainText("Sami Khan")
   await expect(table.getByRole("columnheader", { name: "Standing" })).toHaveAttribute("aria-sort", "ascending")
 })
@@ -57,12 +70,12 @@ test("tapping a column sorts by it, and tapping again flips it", async ({ page }
   await table.getByRole("button", { name: "Member" }).click()
   await expect(table.getByRole("columnheader", { name: "Member" })).toHaveAttribute("aria-sort", "ascending")
   await expect(table.getByRole("columnheader", { name: "Standing" })).toHaveAttribute("aria-sort", "none")
-  expect(await names(table)).toEqual(["Abdul Karim", "Faisal Ahmed", "Rahim Uddin", "Sami KhanYou", "Unnamed member"])
+  expect(await names(table)).toEqual(["Abdul Karim", "Faisal AhmedAdmin", "Rahim Uddin", "Sami KhanYou", "Unnamed member"])
 
   await table.getByRole("button", { name: "Member" }).click()
   await expect(table.getByRole("columnheader", { name: "Member" })).toHaveAttribute("aria-sort", "descending")
   // Unnamed stays last either way.
-  expect(await names(table)).toEqual(["Sami KhanYou", "Rahim Uddin", "Faisal Ahmed", "Abdul Karim", "Unnamed member"])
+  expect(await names(table)).toEqual(["Sami KhanYou", "Rahim Uddin", "Faisal AhmedAdmin", "Abdul Karim", "Unnamed member"])
 
   await table.getByRole("button", { name: "Paid" }).click()
   await expect(table.getByRole("columnheader", { name: "Paid" })).toHaveAttribute("aria-sort", "descending")
@@ -82,6 +95,24 @@ test("the last-played column shows dates from tablet width up", async ({ page })
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow, "horizontal overflow in px").toBeLessThanOrEqual(0)
+})
+
+test("the club's admins carry an Admin badge, members don't", async ({ page }) => {
+  const table = await open(page)
+
+  const badges = table.locator("tbody th").getByText("Admin", { exact: true })
+  await expect(badges).toHaveCount(1)
+  await expect(table.getByRole("row", { name: /Faisal Ahmed/ })).toContainText("Admin")
+  await expect(table.getByRole("row", { name: /Rahim Uddin/ })).not.toContainText("Admin")
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow, "horizontal overflow in px").toBeLessThanOrEqual(0)
+})
+
+test("if the directory can't be read, the standings still show, without badges", async ({ page }) => {
+  const table = await open(page, undefined, "u3", { status: 500, body: { status: 500 } })
+
+  await expect(table.locator("tbody tr")).toHaveCount(5)
+  await expect(table.locator("tbody th").getByText("Admin", { exact: true })).toHaveCount(0)
 })
 
 test("an empty club says so", async ({ page }) => {
@@ -124,6 +155,12 @@ test.describe("standings maths", () => {
     expect(firstDirection("sessionsAttended")).toBe("descending")
     expect(firstDirection("lastPlayed")).toBe("descending")
     expect(firstDirection("name")).toBe("ascending")
+  })
+
+  test("only TenantAdmin entries count as admins; a bad answer gives none", () => {
+    expect([...adminIds(directory)]).toEqual(["u4"])
+    expect(adminIds([{ clerkUserId: "x", role: "tenantadmin" }, { role: "TenantAdmin" }, null]).size).toBe(0)
+    expect(adminIds({ status: 404 }).size).toBe(0)
   })
 
   test("a played date is read as a calendar date", () => {

@@ -6,6 +6,7 @@ import { useState } from "react"
 
 import { useApiFetch } from "@/components/providers/api-provider"
 import { ApiError } from "@/lib/api/client"
+import { adminIds } from "@/lib/roster/members"
 import {
   firstDirection,
   formatPlayed,
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils"
 // The roster as the year's standings (P1-019, P1-018): every current member
 // with sessions played, times paid and last played, from
 // GET /leaderboard?period=year. Any column sorts; your own row is marked.
+// The club's admins carry an Admin badge, from GET /members (P1-018.2).
 
 type Me = { userId: string }
 
@@ -45,6 +47,9 @@ export function StandingsTable() {
     retry: false,
   })
   const me = useQuery({ queryKey: ["me"], queryFn: () => apiFetch<Me>("/me"), retry: false })
+  // The badges are extra: if the directory can't be read, the standings still show, unbadged.
+  const members = useQuery({ queryKey: ["members"], queryFn: () => apiFetch<unknown>("/members"), retry: false })
+  const admins = adminIds(members.data)
   const [sort, setSort] = useState<{ key: StandingKey; direction: SortDirection }>({ key: "standing", direction: "ascending" })
 
   if (board.isPending) return <span aria-label="Loading the roster" className="mt-10 block h-72 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
@@ -95,7 +100,7 @@ export function StandingsTable() {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <Row key={row.clerkUserId} row={row} isMe={me.data?.userId === row.clerkUserId} />
+            <Row key={row.clerkUserId} row={row} isMe={me.data?.userId === row.clerkUserId} isAdmin={admins.has(row.clerkUserId)} />
           ))}
         </tbody>
       </table>
@@ -106,12 +111,15 @@ export function StandingsTable() {
   )
 }
 
-function Row({ row, isMe }: { row: RankedRow; isMe: boolean }) {
+function Row({ row, isMe, isAdmin }: { row: RankedRow; isMe: boolean; isAdmin: boolean }) {
   return (
     <tr aria-current={isMe ? "true" : undefined} className={cn("border-b border-rule last:border-b-0", isMe && "bg-primary/10")}>
       <td className="display figures px-3 py-3 text-2xl text-muted-foreground md:px-4">{row.rank}</td>
       <th scope="row" className="px-3 py-3 font-semibold md:px-4">
         <span className={cn(row.displayName === null ? "italic text-muted-foreground" : "text-foreground")}>{row.displayName ?? "Unnamed member"}</span>
+        {isAdmin && (
+          <span className="label ml-2 inline-block rounded-sm px-1.5 py-0.5 align-middle text-muted-foreground ring-1 ring-rule">Admin</span>
+        )}
         {isMe && <span className="label ml-2 text-primary">You</span>}
       </th>
       <td className="display figures px-3 py-3 text-right text-2xl text-foreground md:px-4">{row.sessionsAttended}</td>

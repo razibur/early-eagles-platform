@@ -5,8 +5,7 @@ import { StandingsTable } from "@/components/roster/standings-table"
 export const metadata: Metadata = { title: "Roster — Early Eagles" }
 
 // The club's members as the year's standings (P1-018, P1-019): who has played
-// most, who has paid, who was there last. A directory with roles and contact
-// details can follow once the API lists members on their own.
+// most, who has paid, who was there last. Admins carry a badge (P1-018.2).
 export default function RosterPage() {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-12 md:px-8 md:py-16">
