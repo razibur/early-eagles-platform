@@ -710,6 +710,12 @@ button, which all invalidate `FEED_QUERY_KEY` (`["announcements"]`), refresh the
 knowing it exists. When you add a home card, stub its endpoint in the other home-page specs. An
 unstubbed request fails, and its error text can match the same `getByText` as the card under test.
 
+**Your year on `/` (P1-032.2).** [`YourYear`](../apps/web/components/home/your-year.tsx) and
+`/roster` call the same `fetchStandings` under `STANDINGS_KEY`. Two components that share a key
+must store the same shape, here ranked rows. If they don't, whichever page loads second reads the
+wrong data from the cache. With the client's 60-second `staleTime`, a tap from the home card to the
+roster renders from the cache without a second request. `your-year.spec.ts` asserts exactly that.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks

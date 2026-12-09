@@ -39,8 +39,10 @@ async function open(page: Page, stubs: Stubs) {
   const weeksAsked: string[] = []
   const rsvps: unknown[] = []
   await page.clock.setFixedTime(NOW)
-  // The home page's notice card (P1-032.1) has its own spec; an empty board keeps its messages out of these.
+  // The home page's other cards (P1-032.1 notice, P1-032.2 your year) have their own specs;
+  // quiet answers keep their messages out of these.
   await page.route((url) => url.pathname === "/api/announcements", (route) => json(route, 200, { items: [], nextCursor: null }))
+  await page.route((url) => url.pathname === "/api/leaderboard", (route) => json(route, 200, []))
   await page.route(
     (url) => url.pathname === "/api/sessions",
     (route) => {

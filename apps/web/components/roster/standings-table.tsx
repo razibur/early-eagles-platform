@@ -8,11 +8,11 @@ import { useApiFetch } from "@/components/providers/api-provider"
 import { ApiError } from "@/lib/api/client"
 import { adminIds } from "@/lib/roster/members"
 import {
+  fetchStandings,
   firstDirection,
   formatPlayed,
-  isStandingList,
-  rank,
   sortStandings,
+  STANDINGS_KEY,
   type RankedRow,
   type SortDirection,
   type StandingKey,
@@ -38,12 +38,8 @@ const columns: { key: StandingKey; label: string; spoken: string; numeric: boole
 export function StandingsTable() {
   const apiFetch = useApiFetch()
   const board = useQuery({
-    queryKey: ["leaderboard", "year"],
-    queryFn: async () => {
-      const rows = await apiFetch<unknown>("/leaderboard?period=year")
-      if (!isStandingList(rows)) throw new Error("Unexpected leaderboard")
-      return rank(rows)
-    },
+    queryKey: STANDINGS_KEY,
+    queryFn: () => fetchStandings(apiFetch),
     retry: false,
   })
   const me = useQuery({ queryKey: ["me"], queryFn: () => apiFetch<Me>("/me"), retry: false })
