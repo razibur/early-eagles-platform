@@ -689,6 +689,20 @@ leaderboard, and badges the rows whose Clerk id [`adminIds`](../apps/web/lib/ros
 returns. It is a separate query rather than a reason to hold the table: if the directory fails,
 the standings render without badges instead of showing an error.
 
+**Profile on `/account` (P1-021).** The name and photo belong to Clerk, so the page doesn't edit
+them. [`ProfileCard`](../apps/web/components/account/profile-card.tsx) shows the club's copy, your
+entry in `GET /members` (query key `["members"]`, shared with the roster), and takes the edit
+control as a prop. The Server Component page passes
+[`EditProfileButton`](../apps/web/components/account/edit-profile-button.tsx) only when
+`authMode()` is `"clerk"`, because `useClerk()` needs `ClerkProvider`. It's the same split as
+`ClerkUserMenu` / `UserMenu`, and it keeps the card testable in Playwright, where Clerk is off.
+The directory query waits on `/me` (`enabled: me.isSuccess`), so a signed-out visitor makes no
+second request.
+
+*Gotcha:* the first Playwright run after a fresh `next build` can time out every test in the
+first worker batch (around 40 s each) while the server warms up. A rerun passes. Check that a
+spec fails on a warm server before chasing it.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks
