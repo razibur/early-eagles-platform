@@ -1144,6 +1144,18 @@ P0-070.6 was found by P0-070.5's first run and is committed separately.
 | P1-020.2 (new) | Web: reply to a notice from the board | P1-012.2, P1-020.1 | Playwright: a reply is sent, the board refetches and shows it; a blank reply isn't sent |
 | P1-020.3 (new) | Web: delete your own reply, or any reply as an admin | P1-012.3, P1-020.2 | Playwright: the delete control shows only on your replies (all replies for an admin) and removes the reply |
 
+### Member home — P1-032 split (2026-12-09)
+
+`/` already leads with the "This Sunday" card (P1-014) and its dues strip (P1-016). The rest of ADR-0004's member home splits into five tasks. One needs a new endpoint: nothing lists a member's own unsettled Sundays. The next event and the Club Wall preview wait for their phases.
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-032.1 (new) | Web: latest notice on `/`, from `GET /announcements?limit=1`, linking to the board; replaces the bare "Notice board" link | P1-013, P1-020.1 | Playwright: the newest notice shows with its dateline and reply count; an empty board and API refusals each say so |
+| P1-032.2 (new) | Web: "Your year" on `/`: your row from `GET /leaderboard?period=year` (place, played, paid, last played) | P1-011, P1-019 | Playwright: your own row's figures show; not on the board / refusals each say so |
+| P1-032.3 (new) | API: `GET /me/dues` (member): the paid, not-cancelled Sundays you played that aren't confirmed paid, with fee and payment state | P1-008, P1-009 | Integration: only your unsettled Sundays in this club; confirmed, cancelled, free and not-played Sundays left out |
+| P1-032.4 (new) | Web: dues status on `/` from P1-032.3: "All square", or the Sundays and amount still to settle | P1-032.3 | Playwright: all square, owing, reported-awaiting and refusals each render |
+| P1-032.5 (new) | Web: the masthead's edition line shows today's date instead of the hard-coded "24.05.26" | P0-070 | Playwright: with the clock fixed, the edition line shows that date |
+
 ---
 
 ## Sequencing notes

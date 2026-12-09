@@ -42,6 +42,13 @@ export const NOTICE_BODY_MAX = 5000
 /** Page size the feed asks for; the API allows 1 to 50. */
 export const FEED_PAGE_SIZE = 10
 
+/**
+ * The newest notice alone, for the home page (P1-032.1). Under FEED_QUERY_KEY,
+ * so a new notice or reply that refreshes the board refreshes this too.
+ */
+export const LATEST_QUERY_KEY = [...FEED_QUERY_KEY, "latest"] as const
+export const LATEST_PATH = "/announcements?limit=1"
+
 export function feedPath(cursor: string | null): `/${string}` {
   const query = new URLSearchParams({ limit: String(FEED_PAGE_SIZE) })
   if (cursor) query.set("cursor", cursor)

@@ -703,6 +703,13 @@ second request.
 first worker batch (around 40 s each) while the server warms up. A rerun passes. Check that a
 spec fails on a warm server before chasing it.
 
+**Latest notice on `/` (P1-032.1).** [`LatestNotice`](../apps/web/components/home/latest-notice.tsx)
+asks for one notice (`/announcements?limit=1`) under the key `["announcements", "latest"]`.
+TanStack Query's `invalidateQueries` matches keys by prefix, so the composer, reply box and delete
+button, which all invalidate `FEED_QUERY_KEY` (`["announcements"]`), refresh the home card without
+knowing it exists. When you add a home card, stub its endpoint in the other home-page specs. An
+unstubbed request fails, and its error text can match the same `getByText` as the card under test.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks
