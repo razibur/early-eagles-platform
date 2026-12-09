@@ -3,6 +3,8 @@
 // paid, then by name, unnamed last. Pure helpers so the sorting is testable
 // without a browser.
 
+import type { ApiFetch } from "@/lib/api/client"
+
 export type StandingRow = {
   clerkUserId: string
   displayName: string | null
@@ -80,4 +82,21 @@ function nullsLast(a: string | null, b: string | null): number | null {
 export function formatPlayed(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number)
   return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+}
+
+/** The query key for the year's standings, shared by /roster and the home card (P1-032.2). */
+export const STANDINGS_KEY = ["leaderboard", "year"] as const
+
+/** The year's standings, ranked. */
+export async function fetchStandings(apiFetch: ApiFetch): Promise<RankedRow[]> {
+  const rows = await apiFetch<unknown>("/leaderboard?period=year")
+  if (!isStandingList(rows)) throw new Error("Unexpected leaderboard")
+  return rank(rows)
+}
+
+/** Your row in the ranked standings, how many are on them, and whether you share your place. Null if you aren't on them. */
+export function yearOf(rows: RankedRow[], clerkUserId: string): { row: RankedRow; of: number; tied: boolean } | null {
+  const row = rows.find((r) => r.clerkUserId === clerkUserId)
+  if (!row) return null
+  return { row, of: rows.length, tied: rows.some((r) => r !== row && r.rank === row.rank) }
 }
