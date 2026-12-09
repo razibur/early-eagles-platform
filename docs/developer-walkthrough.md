@@ -684,6 +684,11 @@ query filter. It sorts in memory rather than in SQL: a club has tens of members,
 for a case-insensitive sort needs names whose case-sensitive order is different (`dir Ahsan`
 before `Dir Zubair`). Otherwise a case-sensitive sort passes the test too.
 
+**Admin badge (P1-018.2).** `StandingsTable` runs a second query, `GET /members`, alongside the
+leaderboard, and badges the rows whose Clerk id [`adminIds`](../apps/web/lib/roster/members.ts)
+returns. It is a separate query rather than a reason to hold the table: if the directory fails,
+the standings render without badges instead of showing an error.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks
