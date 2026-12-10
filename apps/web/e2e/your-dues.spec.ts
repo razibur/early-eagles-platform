@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { answerCookieBanner } from "./support/cookie-banner"
 import { quietHome } from "./support/quiet-home"
 import { dueSummary, formatDueDate, isMyDues, type DueSession } from "../lib/payments/dues"
 
@@ -45,8 +46,7 @@ async function open(page: Page, first: Stub = { status: 200, body: owing }, afte
     return route.fulfill({ status: 200, json: { paymentId: "p9" } })
   })
   await page.goto("/")
-  const answered = (await page.context().cookies()).some((cookie) => cookie.name === "ee_consent")
-  if (!answered) await page.getByRole("button", { name: "Necessary only" }).click()
+  await answerCookieBanner(page)
   return { card: page.getByRole("region", { name: "Your dues", exact: true }), reports, calls: () => calls }
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { answerCookieBanner } from "./support/cookie-banner"
 import { ApiError } from "../lib/api/client"
 import { replyProblem, type Announcement, type AnnouncementPage } from "../lib/announcements/feed"
 
@@ -40,7 +41,7 @@ async function open(page: Page, replyStatus = 201) {
     },
   )
   await page.goto("/announcements")
-  await page.getByRole("button", { name: "Necessary only" }).click()
+  await answerCookieBanner(page)
   await expect(page.getByRole("article", { name: lead.title })).toBeVisible()
   return { sent, reads: () => reads, notice: page.getByRole("article", { name: lead.title }) }
 }

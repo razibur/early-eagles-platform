@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { answerCookieBanner } from "./support/cookie-banner"
 import { ApiError } from "../lib/api/client"
 import { postProblem, type Announcement } from "../lib/announcements/feed"
 
@@ -31,7 +32,7 @@ async function open(page: Page, { role = "tenant-admin", postStatus = 201 }: { r
     },
   )
   await page.goto("/admin")
-  await page.getByRole("button", { name: "Necessary only" }).click()
+  await answerCookieBanner(page)
   return { posted, form: page.getByRole("form", { name: "Post a notice" }) }
 }
 
