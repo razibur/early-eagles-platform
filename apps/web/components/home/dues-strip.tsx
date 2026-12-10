@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 // not collected: the member pays by Zelle outside the app, then says so here
 // with the name on the transfer and its reference. The admin confirms or
 // rejects it (P1-009, P1-009.2); after a rejection the member reports again.
+// The home page's dues list (P1-032.4) reuses ReportForm for past Sundays.
 
 /** The API's limit for both fields (SessionPayment.SenderNameMaxLength / ReferenceMaxLength). */
 export const PAYMENT_FIELD_MAX = 100
@@ -26,7 +27,7 @@ export function DuesStrip({ session, queryKey }: Props) {
   if (session.status === "Cancelled" || (session.feeCents === 0 && !payment)) return null
 
   return (
-    <section aria-label="Your dues" className="relative border-t border-rule p-5 md:px-8">
+    <section aria-label="Dues for this Sunday" className="relative border-t border-rule p-5 md:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span aria-hidden className={cn("size-2.5 rounded-full", dot(payment?.status))} />
@@ -60,7 +61,7 @@ export function DuesStrip({ session, queryKey }: Props) {
   )
 }
 
-function ReportForm({ sessionId, amount, queryKey, onDone }: { sessionId: string; amount: string; queryKey: readonly unknown[]; onDone: () => void }) {
+export function ReportForm({ sessionId, amount, queryKey, onDone }: { sessionId: string; amount: string; queryKey: readonly unknown[]; onDone: () => void }) {
   const apiFetch = useApiFetch()
   const queryClient = useQueryClient()
   const nameId = useId()
@@ -140,9 +141,9 @@ function Field({ id, label, value, onChange, autoComplete }: { id: string; label
   )
 }
 
-type Status = NonNullable<SessionDetails["myPayment"]>["status"] | undefined
+export type Status = NonNullable<SessionDetails["myPayment"]>["status"] | undefined
 
-function canReport(status: Status) {
+export function canReport(status: Status) {
   return status === undefined || status === "Rejected"
 }
 
@@ -159,7 +160,7 @@ function headline(status: Status) {
   }
 }
 
-function dot(status: Status) {
+export function dot(status: Status) {
   switch (status) {
     case "Confirmed":
       return "bg-primary"

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { quietHome } from "./support/quiet-home"
 import { rank, yearOf, type StandingRow } from "../lib/roster/standings"
 
 // P1-032.2 — your year on the member home, from your row in
@@ -21,7 +22,7 @@ const fulfil = (s: Stub) => ({ status: s.status, json: s.body, contentType: s.st
 
 async function open(page: Page, me = "u3", leaderboard: Stub = { status: 200, body: board }, meStub?: Stub) {
   let asked = 0
-  await page.route((url) => url.pathname === "/api/announcements", (route) => route.fulfill(fulfil({ status: 200, body: { items: [], nextCursor: null } })))
+  await quietHome(page)
   await page.route("**/api/me", (route) => route.fulfill(fulfil(meStub ?? { status: 200, body: { userId: me, sessionId: "s", organization: null, tenantRole: "member" } })))
   await page.route(
     (url) => url.pathname === "/api/leaderboard",

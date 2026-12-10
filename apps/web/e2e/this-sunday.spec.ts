@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
 
+import { quietHome } from "./support/quiet-home"
+
 // P1-014 — the "This Sunday" card on /. The API is stubbed in the browser and
 // the clock fixed on Wednesday 25 November 2026, 10:00, so this week is
 // 2026-W48 and its Sunday is the 29th.
@@ -39,10 +41,7 @@ async function open(page: Page, stubs: Stubs) {
   const weeksAsked: string[] = []
   const rsvps: unknown[] = []
   await page.clock.setFixedTime(NOW)
-  // The home page's other cards (P1-032.1 notice, P1-032.2 your year) have their own specs;
-  // quiet answers keep their messages out of these.
-  await page.route((url) => url.pathname === "/api/announcements", (route) => json(route, 200, { items: [], nextCursor: null }))
-  await page.route((url) => url.pathname === "/api/leaderboard", (route) => json(route, 200, []))
+  await quietHome(page)
   await page.route(
     (url) => url.pathname === "/api/sessions",
     (route) => {
