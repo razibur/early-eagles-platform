@@ -3433,6 +3433,7 @@ Exact versions currently in the repo (source of truth = the `.csproj`/`package.j
 | ASP.NET Core OpenAPI | 10.0.7 |
 | Swashbuckle.AspNetCore.SwaggerUI | 10.2.1 |
 | Microsoft.OpenApi | 2.7.5 (pinned over a transitive CVE) |
+| Microsoft.Bcl.Cryptography | 10.0.16 (pinned over a transitive CVE: GHSA-jhxf-6qff-p2jg, via JwtBearer → IdentityModel 8.19.2) |
 | Mediator.Abstractions / SourceGenerator | 3.0.* |
 | FluentValidation (+ DI ext) | 12.1.1 |
 | Riok.Mapperly | 4.3.1 |
