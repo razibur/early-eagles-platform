@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils"
 
 type MastheadProps = {
-  edition: string
+  /** The edition line; the home page passes today's date (EditionDate). */
+  edition: React.ReactNode
   established?: string
   liveLabel?: string
   className?: string
