@@ -735,6 +735,13 @@ afterwards, win. When you add a home card, add its endpoint there. Two regions c
 accessible name, or a screen reader user can't tell them apart (and `getByRole` matches both).
 That's why the strip is now **Dues for this Sunday** and the card is **Your dues**.
 
+**Today's date in the masthead (P1-032.5).** Anything that depends on the clock can't be rendered
+on the server: a static page keeps the build's date, and a dynamic one uses the server's time zone,
+so the browser's markup won't match. [`EditionDate`](../apps/web/components/editorial/edition-date.tsx)
+uses `useSyncExternalStore` with a server snapshot of `null`. The server renders nothing, and the
+first client render fills in the device's date, with no hydration warning. The snapshot is a
+string, so React compares it by value and doesn't re-render on every call.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks
