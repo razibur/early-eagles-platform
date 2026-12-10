@@ -748,6 +748,15 @@ unconditionally then waits out the 30-second timeout on that project only. Call
 [`answerCookieBanner(page)`](../apps/web/e2e/support/cookie-banner.ts), which clicks only if
 the `ee_consent` cookie isn't set.
 
+**Loading placeholders (P1-025.1).** Use [`Skeleton`](../apps/web/components/ui/skeleton.tsx)
+with a `label` that says what's loading, and `SkeletonBlock`s inside for the shapes. Don't put
+`aria-label` on a plain `<span>` or `<div>`. ARIA doesn't allow it on generic elements, and
+screen readers skip it. A `role="status"` region is also named by its author, never by its
+content, so `getByRole("status", { name })` won't find it. Tests use
+`getByRole("status").filter({ hasText: label })`. [`loading-states.spec.ts`](../apps/web/e2e/loading-states.spec.ts)
+holds endpoints open behind a promise to show the loading state. Add any new page's placeholders
+there.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks

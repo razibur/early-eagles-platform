@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 
 // What the API knows about the signed-in person at this club address
@@ -94,5 +95,9 @@ function Muted({ children }: { children: React.ReactNode }) {
 }
 
 function Pending() {
-  return <span aria-label="Loading" className="block h-5 w-32 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+  return (
+    <Skeleton label="Loading">
+      <SkeletonBlock className="h-5 w-32" />
+    </Skeleton>
+  )
 }

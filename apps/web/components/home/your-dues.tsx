@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { canReport, dot, ReportForm } from "@/components/home/dues-strip"
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { dueSummary, fetchMyDues, formatDueDate, MY_DUES_KEY, type DuePayment, type DueSession } from "@/lib/payments/dues"
 import { formatDollars } from "@/lib/sessions/next-session"
@@ -27,7 +28,9 @@ export function YourDues() {
         </h2>
 
         {dues.isPending ? (
-          <span aria-label="Loading your dues" className="mt-5 block h-16 w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />
+          <Skeleton label="Loading your dues" className="mt-5">
+            <SkeletonBlock className="h-16 w-full" />
+          </Skeleton>
         ) : dues.isError ? (
           <p className="mt-5 text-muted-foreground">{problemText(dues.error)}</p>
         ) : dues.data.sessions.length === 0 ? (

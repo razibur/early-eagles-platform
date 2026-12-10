@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { initials } from "@/lib/people/initials"
 import { profileOf } from "@/lib/roster/members"
 
@@ -21,7 +22,11 @@ export function ProfileCard({ edit }: { edit?: React.ReactNode }) {
 
   if (me.isError) return null
   if (me.isPending || members.isPending) {
-    return <span aria-label="Loading your profile" className="mt-10 block h-36 w-full animate-pulse rounded-lg bg-card ring-1 ring-rule motion-reduce:animate-none" />
+    return (
+      <Skeleton label="Loading your profile" className="mt-10">
+        <SkeletonBlock className="h-36 w-full rounded-lg bg-card ring-1 ring-rule" />
+      </Skeleton>
+    )
   }
 
   const profile = members.isSuccess ? profileOf(members.data, me.data.userId) : null

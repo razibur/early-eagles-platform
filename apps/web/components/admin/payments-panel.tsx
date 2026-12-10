@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useId, useState } from "react"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError, type ApiFetch } from "@/lib/api/client"
 import {
   describeSession,
@@ -56,7 +57,7 @@ export function PaymentsPanel() {
   const sessions = useQuery({ queryKey: ["sessions", "recent"], queryFn: () => fetchRecentSessions(apiFetch), retry: false })
   const [picked, setPicked] = useState<string | null>(null)
 
-  if (sessions.isPending) return <Skeleton />
+  if (sessions.isPending) return <PanelSkeleton />
   if (sessions.isError) return <Notice>{problemText(sessions.error)}</Notice>
   if (sessions.data.length === 0) return <Notice>No paid sessions last week, this week or next.</Notice>
 
@@ -105,7 +106,7 @@ function SessionLedger({ session }: { session: SessionSummary }) {
   })
   const when = describeSession(session)
 
-  if (rows.isPending) return <Skeleton />
+  if (rows.isPending) return <PanelSkeleton />
   if (rows.isError) return <Notice>{problemText(rows.error)}</Notice>
 
   const reported = rows.data.filter((r) => r.status === "Reported")
@@ -288,8 +289,12 @@ function Notice({ children }: { children: React.ReactNode }) {
   return <p className="mt-10 rounded-lg bg-card p-5 text-muted-foreground ring-1 ring-rule md:p-8">{children}</p>
 }
 
-function Skeleton() {
-  return <span aria-label="Loading" className="mt-10 block h-48 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+function PanelSkeleton() {
+  return (
+    <Skeleton label="Loading payments" className="mt-10">
+      <SkeletonBlock className="h-48 w-full rounded-lg" />
+    </Skeleton>
+  )
 }
 
 function problemText(error: unknown): string {
