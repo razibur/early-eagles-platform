@@ -726,6 +726,15 @@ line left behind is only whitespace. StyleCop fails the build on that, and `dotn
 then runs the previous binaries, so the mutant looks like it survived. Replace the check with
 something that compiles (`.Where(x => x.Session != null)`) and confirm the build succeeded.
 
+**Dues on `/` (P1-032.4).** [`YourDues`](../apps/web/components/home/your-dues.tsx) reuses the
+dues strip's `ReportForm`, which takes the query key to invalidate, so a report from the list
+refreshes `["me", "dues"]` and nothing else. Home-page specs now start with
+[`quietHome(page)`](../apps/web/e2e/support/quiet-home.ts), which gives every card calm
+answers. Playwright tries the most recently added route first, so a spec's own stubs, added
+afterwards, win. When you add a home card, add its endpoint there. Two regions can't share an
+accessible name, or a screen reader user can't tell them apart (and `getByRole` matches both).
+That's why the strip is now **Dues for this Sunday** and the card is **Your dues**.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks

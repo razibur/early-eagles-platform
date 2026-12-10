@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { quietHome } from "./support/quiet-home"
 import { FEED_QUERY_KEY, LATEST_PATH, LATEST_QUERY_KEY, type Announcement } from "../lib/announcements/feed"
 
 // P1-032.1 — the newest notice on the member home, from
@@ -22,6 +23,7 @@ const latest: Announcement = {
 
 async function open(page: Page, answer: { status: number; body: unknown } = { status: 200, body: { items: [latest], nextCursor: "next" } }) {
   const asked: string[] = []
+  await quietHome(page)
   await page.route(
     (url) => url.pathname === "/api/announcements",
     (route) => {

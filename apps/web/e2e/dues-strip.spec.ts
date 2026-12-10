@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
 
+import { quietHome } from "./support/quiet-home"
+
 // P1-016 — reporting a Zelle payment from the "This Sunday" card. The API is
 // stubbed and the clock fixed on Wednesday 25 November 2026, so the card shows
 // Sunday the 29th.
@@ -27,6 +29,7 @@ function json(route: Route, status: number, body: unknown) {
 async function open(page: Page, details: Record<string, unknown>, report?: (route: Route) => Promise<void>) {
   const reports: unknown[] = []
   await page.clock.setFixedTime(NOW)
+  await quietHome(page)
   await page.route((url) => url.pathname === "/api/sessions", (route) => json(route, 200, [session(details)]))
   await page.route(`**/api/sessions/${ID}`, (route) => json(route, 200, session(details)))
   await page.route(`**/api/sessions/${ID}/payment-report`, async (route) => {
@@ -39,7 +42,7 @@ async function open(page: Page, details: Record<string, unknown>, report?: (rout
   // over the bottom of this short page, where the dues strip sits.
   const answered = (await page.context().cookies()).some((cookie) => cookie.name === "ee_consent")
   if (!answered) await page.getByRole("button", { name: "Necessary only" }).click()
-  return { reports, dues: page.getByRole("region", { name: "Your dues" }) }
+  return { reports, dues: page.getByRole("region", { name: "Dues for this Sunday" }) }
 }
 
 test("not paid yet: report the transfer and the card shows it as reported", async ({ page }) => {
