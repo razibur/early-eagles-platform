@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useId, useState } from "react"
 
+import { LedgerSkeleton } from "@/components/admin/ledger-skeleton"
 import { useApiFetch } from "@/components/providers/api-provider"
-import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError, type ApiFetch } from "@/lib/api/client"
 import {
   describeSession,
@@ -57,7 +57,13 @@ export function PaymentsPanel() {
   const sessions = useQuery({ queryKey: ["sessions", "recent"], queryFn: () => fetchRecentSessions(apiFetch), retry: false })
   const [picked, setPicked] = useState<string | null>(null)
 
-  if (sessions.isPending) return <PanelSkeleton />
+  if (sessions.isPending)
+    return (
+      <section aria-labelledby="dues-desk" className="mt-10">
+        <DeskHeading />
+        <LedgerSkeleton label="Loading payments" groups="rows" />
+      </section>
+    )
   if (sessions.isError) return <Notice>{problemText(sessions.error)}</Notice>
   if (sessions.data.length === 0) return <Notice>No paid sessions last week, this week or next.</Notice>
 
@@ -66,9 +72,7 @@ export function PaymentsPanel() {
   return (
     <section aria-labelledby="dues-desk" className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 id="dues-desk" className="display text-3xl uppercase text-foreground md:text-4xl">
-          Dues desk
-        </h2>
+        <DeskHeading />
         <div role="group" aria-label="Session" className="flex flex-wrap gap-2">
           {sessions.data.map((s) => {
             const when = describeSession(s)
@@ -106,7 +110,7 @@ function SessionLedger({ session }: { session: SessionSummary }) {
   })
   const when = describeSession(session)
 
-  if (rows.isPending) return <PanelSkeleton />
+  if (rows.isPending) return <LedgerSkeleton label="Loading payments" groups="rows" />
   if (rows.isError) return <Notice>{problemText(rows.error)}</Notice>
 
   const reported = rows.data.filter((r) => r.status === "Reported")
@@ -285,16 +289,16 @@ function Figure({ label, value, tone = "text-foreground" }: { label: string; val
   )
 }
 
-function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="mt-10 rounded-lg bg-card p-5 text-muted-foreground ring-1 ring-rule md:p-8">{children}</p>
+function DeskHeading() {
+  return (
+    <h2 id="dues-desk" className="display text-3xl uppercase text-foreground md:text-4xl">
+      Dues desk
+    </h2>
+  )
 }
 
-function PanelSkeleton() {
-  return (
-    <Skeleton label="Loading payments" className="mt-10">
-      <SkeletonBlock className="h-48 w-full rounded-lg" />
-    </Skeleton>
-  )
+function Notice({ children }: { children: React.ReactNode }) {
+  return <p className="mt-10 rounded-lg bg-card p-5 text-muted-foreground ring-1 ring-rule md:p-8">{children}</p>
 }
 
 function problemText(error: unknown): string {

@@ -558,7 +558,7 @@ All of these must be true before declaring Phase 0 done:
 
 ---
 
-## Phase 1 — Attendance core (Tenant 0 only)  ▰▰▰▰▰▰▰▰▱▱  ~83% (38 / ~46 tasks)
+## Phase 1 — Attendance core (Tenant 0 only)  ▰▰▰▰▰▰▰▰▱▱  ~83% (40 / ~48 tasks)
 
 **Goal:** Make the Sunday attendance workflow real for Early Eagles. Domain
 (Member, Session, Attendance, Payment), API endpoints, frontend pages, tests.
@@ -667,7 +667,8 @@ Roughly 30 tasks. Detail in [Implementation-Plan.md](Implementation-Plan.md#phas
 - `[~]` **P1-025** Empty states + skeletons (split 2026-12-10: no spinners exist; placeholders weren't announced)
   - `[x]` **P1-025.1** A shared, announced `Skeleton` for every placeholder
     ↳ verify: `npx playwright test e2e/loading-states.spec.ts` (6 × 4 projects). [`Skeleton`](./apps/web/components/ui/skeleton.tsx) is a `role="status"` region with visually hidden text ("Loading your dues"), because a status region is named by its author, never by its content. The old placeholders put `aria-label` on plain spans, which ARIA doesn't allow there and screen readers ignored. `SkeletonBlock` is the grey shape, hidden from assistive tech, with `motion-reduce:animate-none`. All 12 placeholders use it: the four home cards, roster, notice board, account profile and panel, admin gate, roll call, payments (which now says "Loading payments" instead of a bare "Loading"). The spec holds each page's endpoints open, checks every label is announced and every block sits under `aria-hidden`, releases them and checks the placeholders go; with reduced motion the pulse's `animation-name` is `none`. First tests of any loading state. Mutation-checked (one card back to the old span, label text removed). Full web suite 671 passed, iPhone included; build clean.
-  - `[ ]` **P1-025.2** Placeholders shaped like the big lists
+  - `[x]` **P1-025.2** Placeholders shaped like the big lists
+    ↳ verify: `npx playwright test e2e/loading-states.spec.ts` (11 × 4 projects). The roster, the notice feed, the roll call and the dues desk now load in their own frame instead of a flat grey slab: the table's header strip and rows, the feed's lead card and a smaller one, and the admin ledgers' tally, session line and groups (shared [`LedgerSkeleton`](./apps/web/components/admin/ledger-skeleton.tsx), chips for the roll call, rows for the dues desk). Two jumps fixed: the dues desk's ledger placeholder sat at `mt-10` while the ledger sits at `mt-6`, and while its sessions loaded the "Dues desk" heading vanished; it now stays. The spec holds each list's endpoint, measures the placeholder, releases it and checks the list's top edge, left edge and width match within 1px, at every width. Mutation-checked (ledger margin back to `mt-10`; heading dropped while sessions load). Full web suite 691 passed; build clean.
   - `[ ]` **P1-025.3** Empty-state check of every page
 - `[ ]` **P1-026** Web Push to admins on `PaymentReported` (needs VAPID keys, P0-068.1)
 - `[ ]` **P1-029** Playwright E2E: sign in → RSVP → pay → admin confirm → leaderboard

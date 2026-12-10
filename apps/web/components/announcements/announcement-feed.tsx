@@ -31,12 +31,7 @@ export function AnnouncementFeed() {
   })
   const me = useQuery({ queryKey: ["me"], queryFn: () => apiFetch<Viewer>("/me"), retry: false })
 
-  if (feed.isPending)
-    return (
-      <Skeleton label="Loading notices" className="mt-10">
-        <SkeletonBlock className="h-72 w-full rounded-lg" />
-      </Skeleton>
-    )
+  if (feed.isPending) return <FeedSkeleton />
   if (feed.isError) return <Notice>{problemText(feed.error)}</Notice>
 
   const notices = feed.data.pages.flatMap((p) => p.items)
@@ -117,6 +112,29 @@ function NoticeArticle({ notice, lead, viewer }: { notice: Announcement; lead: b
 
 function Name({ name }: { name: string | null }) {
   return name === null ? <span className="italic">Former member</span> : <>{name}</>
+}
+
+// Drawn as the feed is (P1-025.2): the lead notice's big card, then a smaller
+// one, at the feed's own padding and gaps, so the notices land in place.
+function FeedSkeleton() {
+  return (
+    <Skeleton label="Loading notices" className="mt-10">
+      <span className="flex flex-col gap-6 md:gap-8">
+        <span className="block rounded-lg bg-card p-6 ring-1 ring-rule md:p-10">
+          <SkeletonBlock className="h-3 w-32" />
+          <SkeletonBlock className="mt-4 h-10 w-3/4 md:h-14" />
+          <SkeletonBlock className="mt-5 h-4 w-full max-w-prose" />
+          <SkeletonBlock className="mt-2 h-4 w-5/6 max-w-prose" />
+          <SkeletonBlock className="mt-6 h-3 w-28" />
+        </span>
+        <span className="block rounded-lg bg-card p-5 ring-1 ring-rule md:p-8">
+          <SkeletonBlock className="h-3 w-24" />
+          <SkeletonBlock className="mt-4 h-7 w-1/2" />
+          <SkeletonBlock className="mt-4 h-4 w-full max-w-prose" />
+        </span>
+      </span>
+    </Skeleton>
+  )
 }
 
 function Notice({ children }: { children: React.ReactNode }) {
