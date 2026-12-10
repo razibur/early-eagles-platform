@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp } from "lucide-react"
 import { useState } from "react"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { adminIds } from "@/lib/roster/members"
 import {
@@ -48,7 +49,12 @@ export function StandingsTable() {
   const admins = adminIds(members.data)
   const [sort, setSort] = useState<{ key: StandingKey; direction: SortDirection }>({ key: "standing", direction: "ascending" })
 
-  if (board.isPending) return <span aria-label="Loading the roster" className="mt-10 block h-72 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+  if (board.isPending)
+    return (
+      <Skeleton label="Loading the roster" className="mt-10">
+        <SkeletonBlock className="h-72 w-full rounded-lg" />
+      </Skeleton>
+    )
   if (board.isError) return <Notice>{problemText(board.error)}</Notice>
   if (board.data.length === 0) return <Notice>No members on the roster yet.</Notice>
 

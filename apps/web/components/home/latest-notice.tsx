@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { formatPosted, isAnnouncementPage, LATEST_PATH, LATEST_QUERY_KEY, replyCount, type Announcement } from "@/lib/announcements/feed"
 
@@ -38,7 +39,9 @@ export function LatestNotice() {
       </div>
 
       {latest.isPending ? (
-        <span aria-label="Loading the latest notice" className="mt-5 block h-24 w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />
+        <Skeleton label="Loading the latest notice" className="mt-5">
+          <SkeletonBlock className="h-24 w-full" />
+        </Skeleton>
       ) : latest.isError ? (
         <p className="mt-5 text-muted-foreground">{problemText(latest.error)}</p>
       ) : latest.data === null ? (

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { fetchStandings, formatPlayed, STANDINGS_KEY, yearOf } from "@/lib/roster/standings"
 
@@ -30,7 +31,9 @@ export function YourYear() {
       {error ? (
         <p className="mt-5 text-muted-foreground">{problemText(error)}</p>
       ) : board.isPending || me.isPending ? (
-        <span aria-label="Loading your year" className="mt-5 block h-24 w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />
+        <Skeleton label="Loading your year" className="mt-5">
+          <SkeletonBlock className="h-24 w-full" />
+        </Skeleton>
       ) : year === null ? (
         <p className="mt-5 text-muted-foreground">You&apos;re not on this year&apos;s standings yet.</p>
       ) : (

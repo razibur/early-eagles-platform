@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 
 // Shows its children to the club's admins only (P1-017). This is for the
@@ -16,7 +17,11 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   const me = useQuery({ queryKey: ["me"], queryFn: () => apiFetch<Me>("/me"), retry: false })
 
   if (me.isPending) {
-    return <span aria-label="Checking your role" className="mt-10 block h-40 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+    return (
+      <Skeleton label="Checking your role" className="mt-10">
+        <SkeletonBlock className="h-40 w-full rounded-lg" />
+      </Skeleton>
+    )
   }
   if (me.data?.tenantRole === "tenant-admin") return <>{children}</>
 

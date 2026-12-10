@@ -5,6 +5,7 @@ import { useId, useState } from "react"
 
 import { DuesStrip } from "@/components/home/dues-strip"
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { fetchNextSession, NEXT_SESSION_KEY } from "@/lib/sessions/fetch-next"
 import { describeSession, recount, type RsvpAnswer, type SessionDetails } from "@/lib/sessions/next-session"
@@ -217,11 +218,11 @@ function CardNotice({ title = "This Sunday", children }: { title?: string; child
 
 function CardSkeleton() {
   return (
-    <div aria-busy aria-label="Loading this Sunday" className="rounded-lg bg-card p-5 ring-1 ring-rule md:p-8">
-      <span className="block h-3 w-28 animate-pulse rounded bg-muted motion-reduce:animate-none" />
-      <span className="mt-6 block h-28 w-48 animate-pulse rounded bg-muted motion-reduce:animate-none" />
-      <span className="mt-6 block h-14 w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />
-    </div>
+    <Skeleton label="Loading this Sunday" className="rounded-lg bg-card p-5 ring-1 ring-rule md:p-8">
+      <SkeletonBlock className="h-3 w-28" />
+      <SkeletonBlock className="mt-6 h-28 w-48" />
+      <SkeletonBlock className="mt-6 h-14 w-full" />
+    </Skeleton>
   )
 }
 

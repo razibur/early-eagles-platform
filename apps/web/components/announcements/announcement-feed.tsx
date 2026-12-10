@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 
 import { useApiFetch } from "@/components/providers/api-provider"
+import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { canDeleteReply, FEED_QUERY_KEY, feedPath, formatPosted, isAnnouncementPage, replyCount, type Announcement, type AnnouncementPage, type Viewer } from "@/lib/announcements/feed"
 import { cn } from "@/lib/utils"
@@ -30,7 +31,12 @@ export function AnnouncementFeed() {
   })
   const me = useQuery({ queryKey: ["me"], queryFn: () => apiFetch<Viewer>("/me"), retry: false })
 
-  if (feed.isPending) return <span aria-label="Loading notices" className="mt-10 block h-72 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+  if (feed.isPending)
+    return (
+      <Skeleton label="Loading notices" className="mt-10">
+        <SkeletonBlock className="h-72 w-full rounded-lg" />
+      </Skeleton>
+    )
   if (feed.isError) return <Notice>{problemText(feed.error)}</Notice>
 
   const notices = feed.data.pages.flatMap((p) => p.items)

@@ -1156,6 +1156,16 @@ P0-070.6 was found by P0-070.5's first run and is committed separately.
 | P1-032.4 (new) | Web: dues status on `/` from P1-032.3: "All square", or the Sundays and amount still to settle | P1-032.3 | Playwright: all square, owing, reported-awaiting and refusals each render |
 | P1-032.5 (new) | Web: the masthead's edition line shows today's date instead of the hard-coded "24.05.26" | P0-070 | Playwright: with the clock fixed, the edition line shows that date |
 
+### Empty states and skeletons — P1-025 split (2026-12-10)
+
+An audit found no spinners anywhere, so the acceptance line already holds. It did find 12 hand-made loading placeholders that screen readers never announce (an `aria-label` on a plain span, which ARIA doesn't allow there) and that are flat blocks the page jumps out of. Empty states exist for every list built so far.
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-025.1 (new) | Web: a shared `Skeleton` that assistive tech announces and that holds still under reduced motion; every card's placeholder uses it | — | Playwright: with each endpoint held open, every page's placeholders are announced, then give way; reduced motion stops the pulse |
+| P1-025.2 (new) | Web: placeholders shaped like their content for the big lists (roster table, notice feed, roll call, payments), so nothing jumps when the data lands | P1-025.1 | Playwright: the list's top edge and width don't move between placeholder and content |
+| P1-025.3 (new) | Web: empty-state check of every page; fill any gaps with a line that says what will appear and who makes it appear | — | Playwright: each list's empty answer renders its message |
+
 ---
 
 ## Sequencing notes
