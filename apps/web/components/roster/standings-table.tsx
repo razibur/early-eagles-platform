@@ -49,12 +49,7 @@ export function StandingsTable() {
   const admins = adminIds(members.data)
   const [sort, setSort] = useState<{ key: StandingKey; direction: SortDirection }>({ key: "standing", direction: "ascending" })
 
-  if (board.isPending)
-    return (
-      <Skeleton label="Loading the roster" className="mt-10">
-        <SkeletonBlock className="h-72 w-full rounded-lg" />
-      </Skeleton>
-    )
+  if (board.isPending) return <TableSkeleton />
   if (board.isError) return <Notice>{problemText(board.error)}</Notice>
   if (board.data.length === 0) return <Notice>No members on the roster yet.</Notice>
 
@@ -130,6 +125,26 @@ function Row({ row, isMe, isAdmin }: { row: RankedRow; isMe: boolean; isAdmin: b
         {row.lastPlayed ? formatPlayed(row.lastPlayed) : "—"}
       </td>
     </tr>
+  )
+}
+
+// Drawn in the table's own frame (P1-025.2): the header strip, then rows at
+// the rows' height (py-3 around a 2rem figure), so the table lands in place.
+function TableSkeleton() {
+  return (
+    <Skeleton label="Loading the roster" className="mt-10 overflow-hidden rounded-lg bg-card ring-1 ring-rule">
+      <span className="flex min-h-11 items-center border-b border-rule px-3 md:px-4">
+        <SkeletonBlock className="h-3 w-48 max-w-full" />
+      </span>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className="flex items-center gap-4 border-b border-rule px-3 py-3 last:border-b-0 md:px-4">
+          <SkeletonBlock className="h-8 w-6" />
+          <SkeletonBlock className="h-5 w-40 max-w-full" />
+          <SkeletonBlock className="ml-auto h-8 w-8" />
+          <SkeletonBlock className="h-8 w-8" />
+        </span>
+      ))}
+    </Skeleton>
   )
 }
 

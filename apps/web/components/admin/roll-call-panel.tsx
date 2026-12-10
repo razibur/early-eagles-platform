@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query"
 
+import { LedgerSkeleton } from "@/components/admin/ledger-skeleton"
 import { useApiFetch } from "@/components/providers/api-provider"
-import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { fetchNextSession, NEXT_SESSION_KEY } from "@/lib/sessions/fetch-next"
 import { describeSession, type RsvpAnswer, type SessionSummary } from "@/lib/sessions/next-session"
@@ -43,7 +43,7 @@ export function RollCallPanel() {
         Roll call
       </h2>
       {next.isPending ? (
-        <PanelSkeleton />
+        <LedgerSkeleton label="Loading the roll call" groups="chips" />
       ) : next.isError ? (
         <Notice>{problemText(next.error)}</Notice>
       ) : next.data === null ? (
@@ -69,7 +69,7 @@ function Grid({ session }: { session: SessionSummary }) {
     retry: false,
   })
 
-  if (rows.isPending) return <PanelSkeleton />
+  if (rows.isPending) return <LedgerSkeleton label="Loading the roll call" groups="chips" />
   if (rows.isError) return <Notice>{problemText(rows.error)}</Notice>
 
   const groups = groupRollCall(rows.data)
@@ -143,14 +143,6 @@ function Figure({ label, value, tone = "text-foreground" }: { label: string; val
 
 function Notice({ children }: { children: React.ReactNode }) {
   return <p className="mt-6 rounded-lg bg-card p-5 text-muted-foreground ring-1 ring-rule md:p-8">{children}</p>
-}
-
-function PanelSkeleton() {
-  return (
-    <Skeleton label="Loading the roll call" className="mt-6">
-      <SkeletonBlock className="h-48 w-full rounded-lg" />
-    </Skeleton>
-  )
 }
 
 function problemText(error: unknown): string {

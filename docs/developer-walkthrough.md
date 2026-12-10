@@ -757,6 +757,14 @@ content, so `getByRole("status", { name })` won't find it. Tests use
 holds endpoints open behind a promise to show the loading state. Add any new page's placeholders
 there.
 
+**Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
+list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
+the notice feed's lead card, the admin ledgers' four-figure tally (shared
+[`LedgerSkeleton`](../apps/web/components/admin/ledger-skeleton.tsx)). Keep the section heading
+outside the placeholder, so it doesn't pop in later. `loading-states.spec.ts` holds the endpoint,
+measures the placeholder, releases it and checks the list's top edge, left edge and width
+match within 1px. If you change a list's outer margin, change its placeholder too.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks
