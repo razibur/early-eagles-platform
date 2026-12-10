@@ -14,6 +14,11 @@
          (GHSA-v5pm-xwqc-g5wc, uncontrolled recursion on OpenAPI parse). Framework still pins
          2.0.0 as of 10.0.10, so this stays until the transitive pin moves past 2.7.5. -->
     <PackageReference Include="Microsoft.OpenApi" Version="2.12.2" />
+    <!-- Direct pin overrides the vulnerable Microsoft.Bcl.Cryptography 10.0.2 pulled transitively by
+         JwtBearer through Microsoft.IdentityModel.Tokens 8.19.2. 10.0.16 is the first version patched
+         against CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, .NET denial of service). Bumping JwtBearer alone
+         doesn't help: IdentityModel still asks for >= 10.0.2. Drop once IdentityModel moves past it. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Telemetry (P0-089.1). The Azure Monitor distro brings OpenTelemetry 1.15.x
          with ASP.NET Core + HttpClient instrumentation; the OTLP exporter and Npgsql
          instrumentation are pinned to that same 1.15 line so nothing drags the core
