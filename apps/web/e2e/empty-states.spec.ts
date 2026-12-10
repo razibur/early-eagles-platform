@@ -48,7 +48,7 @@ for (const { path, says } of [
     await page.goto(path)
 
     for (const text of says) await expect(page.getByText(text).first()).toBeVisible()
-    await expect(page.getByRole("status").filter({ hasText: /^Loading|Checking/ })).toHaveCount(0)
+    await expect(page.getByRole("status").filter({ hasText: /^(Loading|Checking)/ })).toHaveCount(0)
     await expect(page.locator("main")).not.toContainText(problems)
     expect(unexpected, "every request this page made was answered").toEqual([])
   })
