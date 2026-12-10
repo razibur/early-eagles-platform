@@ -742,6 +742,12 @@ uses `useSyncExternalStore` with a server snapshot of `null`. The server renders
 first client render fills in the device's date, with no hydration warning. The snapshot is a
 string, so React compares it by value and doesn't re-render on every call.
 
+*Gotcha, the cookie banner in specs:* the `iphone` project (P0-070.5) starts as a returning
+visitor who has already answered the banner. A spec that clicks **Necessary only**
+unconditionally then waits out the 30-second timeout on that project only. Call
+[`answerCookieBanner(page)`](../apps/web/e2e/support/cookie-banner.ts), which clicks only if
+the `ee_consent` cookie isn't set.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks

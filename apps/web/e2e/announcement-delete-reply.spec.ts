@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { answerCookieBanner } from "./support/cookie-banner"
 import { ApiError } from "../lib/api/client"
 import { canDeleteReply, deleteProblem, type Announcement } from "../lib/announcements/feed"
 
@@ -40,7 +41,7 @@ async function open(page: Page, role: "member" | "tenant-admin", deleteStatus = 
     },
   )
   await page.goto("/announcements")
-  await page.getByRole("button", { name: "Necessary only" }).click()
+  await answerCookieBanner(page)
   const replies = page.getByRole("region", { name: "Replies to Court 3 is closed this Sunday" })
   await expect(replies.getByRole("listitem")).toHaveCount(2)
   return { deleted, replies }

@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
 
+import { answerCookieBanner } from "./support/cookie-banner"
 import { quietHome } from "./support/quiet-home"
 
 // P1-016 — reporting a Zelle payment from the "This Sunday" card. The API is
@@ -40,8 +41,7 @@ async function open(page: Page, details: Record<string, unknown>, report?: (rout
   await page.goto("/")
   // Answer the cookie banner first, as a member would: on a phone it floats
   // over the bottom of this short page, where the dues strip sits.
-  const answered = (await page.context().cookies()).some((cookie) => cookie.name === "ee_consent")
-  if (!answered) await page.getByRole("button", { name: "Necessary only" }).click()
+  await answerCookieBanner(page)
   return { reports, dues: page.getByRole("region", { name: "Dues for this Sunday" }) }
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { answerCookieBanner } from "./support/cookie-banner"
 import { feedPath, formatPosted, isAnnouncementPage, replyCount, type Announcement } from "../lib/announcements/feed"
 
 // P1-020.1 — the club's notice board. GET /announcements is stubbed; pages
@@ -75,7 +76,7 @@ test("older notices load a page at a time, until there are none", async ({ page 
   const asked = await open(page)
   // Answer the cookie banner first, as a member would: on a phone it floats
   // over the bottom of the page, where the button sits (room under it: P1-024).
-  await page.getByRole("button", { name: "Necessary only" }).click()
+  await answerCookieBanner(page)
 
   await page.getByRole("button", { name: "Older notices" }).click()
   await expect(page.getByRole("article", { name: "Welcome to the new season" })).toBeVisible()
