@@ -716,6 +716,16 @@ must store the same shape, here ranked rows. If they don't, whichever page loads
 wrong data from the cache. With the client's 60-second `staleTime`, a tap from the home card to the
 roster renders from the cache without a second request. `your-year.spec.ts` asserts exactly that.
 
+**Your dues (P1-032.3).** `GET /me/dues` is a member's own read, so it takes the user from the
+token's `sub` claim and no route parameter, like `POST /sessions/{id}/payment-report`. The reader
+narrows in SQL as far as plain columns allow, then applies `Session.HasStarted` in memory, as the
+leaderboard does, so "started" is defined once, in the domain.
+
+*Gotcha, mutation testing in C#:* if you delete a whole line to test that a check matters, the
+line left behind is only whitespace. StyleCop fails the build on that, and `dotnet test --no-build`
+then runs the previous binaries, so the mutant looks like it survived. Replace the check with
+something that compiles (`.Where(x => x.Session != null)`) and confirm the build succeeded.
+
 **Notice board (P1-020.1).** [`/announcements`](../apps/web/app/announcements/page.tsx) renders
 [`AnnouncementFeed`](../apps/web/components/announcements/announcement-feed.tsx), the first
 `useInfiniteQuery` in the app: `initialPageParam: null`, each page asks

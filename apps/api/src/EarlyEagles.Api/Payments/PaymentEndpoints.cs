@@ -51,8 +51,19 @@ public static class PaymentEndpoints
             .WithName("GetUnsettledPayments")
             .WithTags("Payments");
 
+        // P1-032.3: a member reads the Sundays they still owe for.
+        routes
+            .MapGet("/me/dues", GetMyDues)
+            .RequireAuthorization(TenantPolicies.Member)
+            .RequireFeature(FeatureNames.Sessions)
+            .WithName("GetMyDues")
+            .WithTags("Payments");
+
         return routes;
     }
+
+    private static async Task<Ok<MyDues>> GetMyDues(ClaimsPrincipal user, ISender sender, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await sender.Send(new GetMyDuesQuery(user.FindFirstValue(ClerkClaims.Subject) ?? string.Empty), cancellationToken));
 
     private static async Task<Ok<ReportPaymentResponse>> ReportPayment(
         Guid id,

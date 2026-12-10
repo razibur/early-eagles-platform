@@ -1,5 +1,6 @@
 using EarlyEagles.Application.Abstractions.Payments;
 using EarlyEagles.Application.Payments;
+using EarlyEagles.Application.Sessions;
 using EarlyEagles.Domain.Payments;
 using EarlyEagles.Domain.Sessions;
 using EarlyEagles.Infrastructure.Persistence;
@@ -75,6 +76,43 @@ public sealed class EfPaymentReader : IPaymentReader
                 _ => 2,
             })
             .ThenBy(r => r.DisplayName ?? r.ClerkUserId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<DueSession>> ListDuesAsync(string clerkUserId, DateTime clubLocalNow, CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(clubLocalNow);
+
+        // Narrowed in SQL to this member's yes answers on paid, scheduled sessions
+        // up to today; "started" is then the domain's rule, applied in memory.
+        var played = (await context.Sessions
+            .AsNoTracking()
+            .Where(s => s.Status == SessionStatus.Scheduled && s.FeeCents > 0 && s.Date <= today)
+            .Where(s => context.Rsvps.Any(r => r.SessionId == s.Id && r.ClerkUserId == clerkUserId && r.Response == RsvpResponse.Yes))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false))
+            .Where(s => s.HasStarted(clubLocalNow))
+            .ToList();
+
+        var sessionIds = played.Select(s => s.Id).ToList();
+        var payments = await context.SessionPayments
+            .AsNoTracking()
+            .Where(p => p.ClerkUserId == clerkUserId && sessionIds.Contains(p.SessionId))
+            .ToDictionaryAsync(p => p.SessionId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return played
+            .Select(s => (Session: s, Payment: payments.GetValueOrDefault(s.Id)))
+            .Where(x => x.Payment?.Status is not PaymentStatus.Confirmed)
+            .OrderBy(x => x.Session.Date)
+            .ThenBy(x => x.Session.StartTime)
+            .Select(x => new DueSession(
+                x.Session.Id,
+                x.Session.Date,
+                x.Session.StartTime,
+                x.Session.Venue,
+                x.Payment?.Status is PaymentStatus.Reported ? x.Payment.AmountCents : x.Session.FeeCents,
+                x.Payment is null ? null : new MyPayment(x.Payment.Status, x.Payment.AmountCents, x.Payment.RejectionReason)))
             .ToList();
     }
 }
