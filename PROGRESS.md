@@ -558,7 +558,7 @@ All of these must be true before declaring Phase 0 done:
 
 ---
 
-## Phase 1 — Attendance core (Tenant 0 only)  ▰▰▰▰▰▰▱▱▱▱  ~74% (35 / ~47 tasks)
+## Phase 1 — Attendance core (Tenant 0 only)  ▰▰▰▰▰▰▰▰▱▱  ~83% (38 / ~46 tasks)
 
 **Goal:** Make the Sunday attendance workflow real for Early Eagles. Domain
 (Member, Session, Attendance, Payment), API endpoints, frontend pages, tests.
