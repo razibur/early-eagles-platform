@@ -1176,6 +1176,16 @@ The plan's line is one sentence: arrows, the long date ("Wednesday, January 1, 2
 | P1-015.2 (new) | Web: `/sessions` with the navigator (back / forward arrows, caption, the week's Sunday in the long date, forward disabled at this week, `?week=` in the URL) listing that week's sessions, with an empty state; linked from the home card | P1-015.1 | Playwright: arrows move a week and update the URL; forward is disabled this week; a future `?week=` shows this week; a week with nothing says so |
 | P1-015.3 (new) | Web: each listed session shows your answer and the tally, from `GET /sessions/{id}` | P1-015.2 | Playwright: a past Sunday shows "You played" / "You were out" / "No answer" and its counts |
 
+### Admin session tools — P1-037 (new, 2026-12-10)
+
+The API has created, edited and called off sessions since P1-006 / P1-006.2, but the web app has no screen for any of it: P1-025.3 found that an admin who sees "No session on the board" has nowhere to go. The owner dry run (P1-030) needs an admin to post a real Sunday from a phone. Three tasks on `/admin`, behind `AdminGate` like the rest of the desk; the API's sessions flag answers 404 while it is off.
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-037.1 (new) | Web: **Post a session** form on `/admin` (date defaulting to the coming Sunday, start time, venue, fee in dollars, $15 by default), sent to `POST /sessions`; refreshes every session view; the roll call's empty state points to it | P1-006 | Playwright: the posted body is exact (date, `HH:mm`, trimmed venue, fee in cents); bad fee or blank venue is refused before sending; 400 / 403 / 404 each explained |
+| P1-037.2 (new) | Web: edit the next session (date, time, venue, fee) from the roll call, sent to `PUT /sessions/{id}` | P1-037.1, P1-006.2 | Playwright: the form opens with the session's values; the saved body is exact; a 409 or 404 says it was refreshed |
+| P1-037.3 (new) | Web: call off the next session, with a confirm step, sent to `POST /sessions/{id}/cancel` | P1-037.2 | Playwright: nothing is sent until confirmed; afterwards the roll call reads "called off" |
+
 ---
 
 ## Sequencing notes
