@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { LedgerSkeleton } from "@/components/admin/ledger-skeleton"
+import { POST_SESSION_ID } from "@/components/admin/session-composer"
 import { useApiFetch } from "@/components/providers/api-provider"
 import { ApiError } from "@/lib/api/client"
 import { fetchNextSession, NEXT_SESSION_KEY } from "@/lib/sessions/fetch-next"
@@ -47,7 +48,13 @@ export function RollCallPanel() {
       ) : next.isError ? (
         <Notice>{problemText(next.error)}</Notice>
       ) : next.data === null ? (
-        <Notice>No session on the board this week or next.</Notice>
+        <Notice>
+          No session on the board this week or next.{" "}
+          <a href={`#${POST_SESSION_ID}`} className="text-primary underline-offset-4 hover:underline">
+            Post one below
+          </a>
+          .
+        </Notice>
       ) : next.data.status === "Cancelled" ? (
         <Notice>{line(next.data)}: called off. Nobody to chase.</Notice>
       ) : (

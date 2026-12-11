@@ -769,6 +769,13 @@ the home card uses, so this Sunday is fetched once and an RSVP on the card updat
 If two components read the same endpoint, they share one exported key; don't declare a second key
 in a component file. A called-off session isn't asked for its details at all.
 
+**Writes refresh by key prefix (P1-037.1).** Every session query key starts with `"sessions"`
+(next, recent, week, details, rsvps, payments), so after posting a session the composer calls
+`invalidateQueries({ queryKey: ["sessions"] })` and every session view on screen refetches. Keep new
+session queries under that prefix. Admin page tests must stub each endpoint a panel will ask for
+once data exists: the dues desk calls `.filter` on `/sessions/{id}/payments` and takes the page
+down if it gets anything other than an array.
+
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
 the notice feed's lead card, the admin ledgers' four-figure tally (shared
