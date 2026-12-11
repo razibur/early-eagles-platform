@@ -1166,6 +1166,16 @@ An audit found no spinners anywhere, so the acceptance line already holds. It di
 | P1-025.2 (new) | Web: placeholders shaped like their content for the big lists (roster table, notice feed, roll call, payments), so nothing jumps when the data lands | P1-025.1 | Playwright: the list's top edge and width don't move between placeholder and content |
 | P1-025.3 (new) | Web: empty-state check of every page; fill any gaps with a line that says what will appear and who makes it appear | — | Playwright: each list's empty answer renders its message |
 
+### Week navigator — P1-015 split (2026-12-10)
+
+The plan's line is one sentence: arrows, the long date ("Wednesday, January 1, 2025"), forward arrow greyed at today. Read as: a `/sessions` page that walks the club's weeks back through history, one ISO week at a time (the key `GET /sessions?week=` already takes), stopping at this week. The next session stays the home card's job. The phone's bottom bar is full (six sections), so the page is reached from the home card, not the bar. The Bangla half of the acceptance line is dropped (ADR-0003).
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-015.1 (new) | Web: pure week helpers: a week's Monday and Sunday, shift by n weeks, weeks ago, the week to show for a `?week=` value (a future or malformed one shows this week), caption ("Last week"), long date | — | Playwright (pure): year ends, week 53, malformed input, daylight saving both ways |
+| P1-015.2 (new) | Web: `/sessions` with the navigator (back / forward arrows, caption, the week's Sunday in the long date, forward disabled at this week, `?week=` in the URL) listing that week's sessions, with an empty state; linked from the home card | P1-015.1 | Playwright: arrows move a week and update the URL; forward is disabled this week; a future `?week=` shows this week; a week with nothing says so |
+| P1-015.3 (new) | Web: each listed session shows your answer and the tally, from `GET /sessions/{id}` | P1-015.2 | Playwright: a past Sunday shows "You played" / "You were out" / "No answer" and its counts |
+
 ---
 
 ## Sequencing notes
