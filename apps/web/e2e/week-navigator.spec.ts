@@ -25,9 +25,30 @@ const club: Record<string, unknown[]> = {
   "2026-W45": [],
 }
 
-async function open(page: Page, path = "/sessions", weeks = club) {
+type Turnout = { myRsvp: "Yes" | "Maybe" | "No" | null; rsvpCounts: { yes: number; no: number; maybe: number } }
+
+const turnout: Record<string, Turnout | number> = {
+  s48: { myRsvp: "Yes", rsvpCounts: { yes: 5, no: 2, maybe: 1 } },
+  s47: { myRsvp: "Yes", rsvpCounts: { yes: 6, no: 2, maybe: 1 } },
+}
+
+let detailsAsked: string[] = []
+
+async function open(page: Page, path = "/sessions", weeks = club, answers = turnout) {
   const asked: string[] = []
+  const details: string[] = []
   await page.clock.setFixedTime(NOW)
+  await page.route(
+    (url) => /^\/api\/sessions\/[^/]+$/.test(url.pathname),
+    (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").pop()!
+      details.push(id)
+      const summary = Object.values(weeks).flat().find((s) => (s as { id: string }).id === id) as Record<string, unknown> | undefined
+      const answer = answers[id] ?? { myRsvp: null, rsvpCounts: { yes: 0, no: 0, maybe: 0 } }
+      if (typeof answer === "number" || !summary) return route.fulfill({ status: typeof answer === "number" ? answer : 404, json: {} })
+      return route.fulfill({ status: 200, json: { ...summary, ...answer, myPayment: null } })
+    },
+  )
   await page.route(
     (url) => url.pathname === "/api/sessions",
     (route) => {
@@ -37,11 +58,13 @@ async function open(page: Page, path = "/sessions", weeks = club) {
     },
   )
   await page.goto(path)
+  detailsAsked = details
   return asked
 }
 
 const weeks = (page: Page) => page.getByRole("navigation", { name: "Weeks" })
 const sessions = (page: Page) => page.getByRole("list", { name: "Sessions this week" })
+const answers = (page: Page) => sessions(page).getByRole("definition")
 
 test("opens on this week, with the way forward closed", async ({ page }) => {
   await open(page)
@@ -143,4 +166,50 @@ test("the home card links to the past Sundays", async ({ page }) => {
   await page.getByRole("link", { name: "Past Sundays" }).click()
   await expect(page).toHaveURL(/\/sessions$/)
   await expect(weeks(page)).toContainText("This week")
+})
+
+// P1-015.3 — your answer and the club's tally on each listed session.
+
+test("a played Sunday says you played, with the turnout", async ({ page }) => {
+  await open(page, "/sessions?week=2026-W47")
+  await expect(sessions(page)).toContainText("You played")
+  await expect(answers(page)).toHaveText(["6", "1", "2"])
+  await expect(sessions(page).getByRole("term")).toHaveText(["In", "Maybe", "Out"])
+})
+
+for (const [myRsvp, line] of [
+  ["No", "You were out"],
+  ["Maybe", "You said maybe"],
+  [null, "No answer"],
+] as const) {
+  test(`a played Sunday you answered ${myRsvp ?? "nothing"} on reads "${line}"`, async ({ page }) => {
+    await open(page, "/sessions?week=2026-W47", club, { s47: { myRsvp, rsvpCounts: { yes: 4, no: 3, maybe: 0 } } })
+    await expect(sessions(page).getByText(line, { exact: true })).toBeVisible()
+    await expect(answers(page)).toHaveText(["4", "0", "3"])
+  })
+}
+
+test("a Sunday still to come reads in the present", async ({ page }) => {
+  await open(page)
+  await expect(sessions(page).getByText("You're in", { exact: true })).toBeVisible()
+  await expect(answers(page)).toHaveText(["5", "1", "2"])
+})
+
+test("a Sunday still to come with no answer asks for one, gently", async ({ page }) => {
+  await open(page, "/sessions", club, {})
+  await expect(sessions(page).getByText("No answer yet", { exact: true })).toBeVisible()
+})
+
+test("a called-off Sunday shows no turnout and isn't asked for one", async ({ page }) => {
+  await open(page, "/sessions?week=2026-W46")
+  await expect(sessions(page).getByRole("article")).toHaveAccessibleName("Sunday, Nov 15: Called off")
+  await expect(answers(page)).toHaveCount(0)
+  expect(detailsAsked).toEqual([])
+})
+
+test("when the answers can't be read, the session still shows and says so", async ({ page }) => {
+  await open(page, "/sessions?week=2026-W47", club, { s47: 500 })
+  await expect(sessions(page).getByRole("article")).toHaveAccessibleName("Sunday, Nov 22: Played")
+  await expect(sessions(page)).toContainText("Answers aren't available right now.")
+  await expect(sessions(page)).toContainText("$15")
 })

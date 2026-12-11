@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { formatLongDate, mondayOf, shiftWeek, sundayOf, weekCaption, weeksAgo, weekToShow } from "../lib/sessions/week"
+import { answerLine, formatLongDate, mondayOf, shiftWeek, sundayOf, weekCaption, weeksAgo, weekToShow } from "../lib/sessions/week"
 
 // P1-015.1 — the week navigator's arithmetic. Pure; run once.
 test.describe("week helpers", () => {
@@ -64,5 +64,16 @@ test.describe("week helpers", () => {
   test("the long date reads like the club writes it", () => {
     expect(formatLongDate(new Date(2025, 0, 1))).toBe("Wednesday, January 1, 2025")
     expect(formatLongDate(sundayOf("2026-W48")!)).toBe("Sunday, November 29, 2026")
+  })
+
+  test("your answer reads in the past once the Sunday has started", () => {
+    expect(answerLine("Yes", true)).toBe("You played")
+    expect(answerLine("No", true)).toBe("You were out")
+    expect(answerLine("Maybe", true)).toBe("You said maybe")
+    expect(answerLine(null, true)).toBe("No answer")
+    expect(answerLine("Yes", false)).toBe("You're in")
+    expect(answerLine("No", false)).toBe("You're out")
+    expect(answerLine("Maybe", false)).toBe("You're a maybe")
+    expect(answerLine(null, false)).toBe("No answer yet")
   })
 })

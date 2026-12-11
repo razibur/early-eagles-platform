@@ -21,6 +21,9 @@ export type SessionDetails = SessionSummary & {
   myPayment: { status: "Reported" | "Confirmed" | "Rejected"; amountCents: number; rejectionReason: string | null } | null
 }
 
+/** One session's details (GET /sessions/{id}), shared by the home card and /sessions. */
+export const detailsKey = (id: string) => ["sessions", id] as const
+
 /** The ISO 8601 week a local date falls in, e.g. `2026-W48`. Weeks run Monday to Sunday. */
 export function isoWeekOf(date: Date): string {
   // Work in UTC on the local calendar date, so daylight saving can't shift a day.

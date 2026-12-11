@@ -7,8 +7,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useApiFetch } from "@/components/providers/api-provider"
 import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
-import { describeSession, isSessionList, startOf, type SessionSummary } from "@/lib/sessions/next-session"
-import { formatLongDate, shiftWeek, sundayOf, weekCaption, weekToShow } from "@/lib/sessions/week"
+import { describeSession, detailsKey, isSessionList, startOf, type SessionDetails, type SessionSummary } from "@/lib/sessions/next-session"
+import { answerLine, formatLongDate, shiftWeek, sundayOf, weekCaption, weekToShow } from "@/lib/sessions/week"
 import { cn } from "@/lib/utils"
 
 // The club's weeks, one at a time (P1-015.2), from GET /sessions?week=. The
@@ -146,7 +146,58 @@ function Fixture({ session, now }: { session: SessionSummary; now: Date }) {
         <span className="label mr-2 sm:mr-0 sm:block">Fee</span>
         <span className="display text-2xl text-foreground">{when.fee}</span>
       </p>
+      {!cancelled && <Turnout id={session.id} started={!ahead} />}
     </article>
+  )
+}
+
+// Your answer and the club's tally for one listed session (P1-015.3), from
+// GET /sessions/{id}: the same query the home card uses, so this Sunday is
+// fetched once. A called-off Sunday has no turnout to show, so it isn't asked.
+function Turnout({ id, started }: { id: string; started: boolean }) {
+  const apiFetch = useApiFetch()
+  const details = useQuery({
+    queryKey: detailsKey(id),
+    queryFn: () => apiFetch<SessionDetails>(`/sessions/${id}`),
+    retry: false,
+  })
+
+  const frame = "col-span-2 mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-dashed border-rule pt-3 sm:col-span-3"
+  if (details.isPending)
+    return (
+      <Skeleton label="Loading the turnout" className="col-span-2 mt-3 border-t border-dashed border-rule pt-3 sm:col-span-3">
+        <span className="flex items-center justify-between gap-4">
+          <SkeletonBlock className="h-4 w-24" />
+          <SkeletonBlock className="h-4 w-40 max-w-[50%]" />
+        </span>
+      </Skeleton>
+    )
+  if (details.isError) return <p className={cn(frame, "text-sm text-muted-foreground")}>Answers aren&apos;t available right now.</p>
+
+  const { myRsvp, rsvpCounts } = details.data
+  const tone = myRsvp === "Yes" ? "text-primary" : myRsvp === "Maybe" ? "text-shuttle" : "text-muted-foreground"
+  return (
+    <div className={frame}>
+      <p className={cn("label flex items-center gap-2", tone)}>
+        <span aria-hidden className={cn("size-2 rounded-full", myRsvp === "Yes" ? "bg-primary" : myRsvp === "Maybe" ? "bg-shuttle" : "ring-1 ring-current")} />
+        {answerLine(myRsvp, started)}
+      </p>
+      <dl aria-label="Answers" className="figures flex items-baseline gap-4 text-sm text-muted-foreground">
+        <Count label="In" value={rsvpCounts.yes} tone="text-primary" />
+        <Count label="Maybe" value={rsvpCounts.maybe} tone="text-shuttle" />
+        <Count label="Out" value={rsvpCounts.no} tone="text-foreground" />
+      </dl>
+    </div>
+  )
+}
+
+function Count({ label, value, tone }: { label: string; value: number; tone: string }) {
+  return (
+    // The figure reads first on screen; dt stays first in the markup, as a dl needs.
+    <div className="flex flex-row-reverse items-baseline justify-end gap-1.5">
+      <dt className="label">{label}</dt>
+      <dd className={cn("display text-xl leading-none", tone)}>{value}</dd>
+    </div>
   )
 }
 
