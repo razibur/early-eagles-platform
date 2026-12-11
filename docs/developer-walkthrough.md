@@ -757,6 +757,12 @@ content, so `getByRole("status", { name })` won't find it. Tests use
 holds endpoints open behind a promise to show the loading state. Add any new page's placeholders
 there.
 
+**State in the URL (P1-015.2).** The week page keeps its week in `?week=2026-W47`, read with
+`useSearchParams` and changed with `router.push(..., { scroll: false })`. A client component that
+reads search params must sit under `<Suspense>` or the production build refuses to prerender the
+page; give the fallback the shape of what loads. Never trust the value: `weekToShow` turns a
+missing, malformed or future week into this week before anything is fetched.
+
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
 the notice feed's lead card, the admin ledgers' four-figure tally (shared

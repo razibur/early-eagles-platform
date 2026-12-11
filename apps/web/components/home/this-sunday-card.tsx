@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
 import { useId, useState } from "react"
 
 import { DuesStrip } from "@/components/home/dues-strip"
@@ -130,6 +131,12 @@ function Fixture({ session }: { session: SessionDetails }) {
               This session won&apos;t happen. Watch the announcements for the next one.
             </p>
           ) : null}
+          <Link
+            href="/sessions"
+            className="label mt-6 inline-flex min-h-11 items-center gap-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Past Sundays <span aria-hidden>→</span>
+          </Link>
         </div>
       </div>
 
