@@ -52,3 +52,21 @@ export function sessionProblem(error: unknown): string {
   }
   return "Couldn't post the session. Try again."
 }
+
+/** A session as the form's values, for editing (P1-037.2): "07:00:00" → "07:00", 1250 → "12.50". */
+export function fromSession(session: { date: string; startTime: string; venue: string; feeCents: number }): SessionFormValues {
+  const fee = session.feeCents % 100 === 0 ? String(session.feeCents / 100) : (session.feeCents / 100).toFixed(2)
+  return { date: session.date, startTime: session.startTime.slice(0, 5), venue: session.venue, fee }
+}
+
+/** What went wrong saving changes to a session, in words. 404 and 409 mean the board moved on. */
+export function editProblem(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 409) return "This session was called off meanwhile, so it can't be changed. The roll call has been refreshed."
+    if (error.status === 404) return "This session is no longer on the board. The roll call has been refreshed."
+    if (error.status === 401) return "Sign in again to save."
+    if (error.status === 403) return "Only the club's admins can change sessions."
+    if (error.status === 400) return "The API refused those details. Check the day, time, venue and fee."
+  }
+  return "Couldn't save the changes. Try again."
+}
