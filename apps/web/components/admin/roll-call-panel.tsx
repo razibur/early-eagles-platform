@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { LedgerSkeleton } from "@/components/admin/ledger-skeleton"
 import { POST_SESSION_ID } from "@/components/admin/session-composer"
@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils"
 // GET /sessions/{id}/rsvps (P1-007.2), admin only, which lists every current
 // member by name (unnamed last) with their answer, or null for no answer yet.
 // The session line carries an Edit button (P1-037.2) that opens the session
-// form in place and saves with PUT /sessions/{id}.
+// form in place and saves with PUT /sessions/{id}, and a Call off button
+// (P1-037.3) that asks first, then sends POST /sessions/{id}/cancel.
 
 export type RsvpGridRow = {
   clerkUserId: string
@@ -77,7 +78,7 @@ export function RollCallPanel() {
 
 function Grid({ session, onFlash }: { session: SessionSummary; onFlash: (flash: { text: string; ok: boolean } | null) => void }) {
   const apiFetch = useApiFetch()
-  const [editing, setEditing] = useState(false)
+  const [mode, setMode] = useState<"view" | "edit" | "confirm">("view")
   const rows = useQuery({
     queryKey: rsvpsKey(session.id),
     queryFn: async () => {
@@ -101,21 +102,35 @@ function Grid({ session, onFlash }: { session: SessionSummary; onFlash: (flash: 
         <Figure label="Out" value={groups.no.length} />
         <Figure label="No answer" value={groups.unanswered.length} tone={groups.unanswered.length ? "text-shuttle" : "text-foreground"} />
       </dl>
-      {editing ? (
-        <SessionEditor session={session} onFlash={onFlash} onClose={() => setEditing(false)} />
+      {mode === "edit" ? (
+        <SessionEditor session={session} onFlash={onFlash} onClose={() => setMode("view")} />
+      ) : mode === "confirm" ? (
+        <CallOff session={session} onFlash={onFlash} onClose={() => setMode("view")} />
       ) : (
-        <div className="flex items-center justify-between gap-3 border-t border-rule px-5 py-2 md:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-rule px-5 py-2 md:px-6">
           <p className="min-w-0 py-1 text-sm text-muted-foreground">{line(session)}</p>
-          <button
-            type="button"
-            onClick={() => {
-              onFlash(null)
-              setEditing(true)
-            }}
-            className="label min-h-11 shrink-0 rounded-md px-3 text-primary ring-1 ring-rule transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Edit<span className="sr-only"> this session</span>
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onFlash(null)
+                setMode("edit")
+              }}
+              className="label min-h-11 rounded-md px-3 text-primary ring-1 ring-rule transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Edit<span className="sr-only"> this session</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onFlash(null)
+                setMode("confirm")
+              }}
+              className="label min-h-11 rounded-md px-3 text-live ring-1 ring-rule transition-colors hover:bg-live/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Call off<span className="sr-only"> this session</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -188,6 +203,75 @@ function SessionEditor({ session, onFlash, onClose }: { session: SessionSummary;
       </div>
     </form>
   )
+}
+
+// Calling the next session off (P1-037.3). The API has no way back: a
+// called-off session can't be edited or restored, only replaced by a new one,
+// so the admin confirms first and "Keep it" holds the focus.
+function CallOff({ session, onFlash, onClose }: { session: SessionSummary; onFlash: (flash: { text: string; ok: boolean } | null) => void; onClose: () => void }) {
+  const apiFetch = useApiFetch()
+  const queryClient = useQueryClient()
+  const keep = useRef<HTMLButtonElement>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const when = describeSession(session)
+  const day = `${when.weekday}, ${when.month} ${when.day}`
+
+  useEffect(() => keep.current?.focus(), [])
+
+  const callOff = useMutation({
+    mutationFn: () => apiFetch<void>(`/sessions/${session.id}/cancel`, { method: "POST" }),
+    onMutate: () => setProblem(null),
+    onSuccess: () => {
+      onFlash({ text: `Called off ${day}. Members see it on their home page; post a notice below to say why.`, ok: true })
+      onClose()
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 404) {
+        onFlash({ text: "This session is no longer on the board. The roll call has been refreshed.", ok: false })
+        onClose()
+      } else setProblem(callOffProblem(error))
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["sessions"] }),
+  })
+
+  return (
+    <div role="group" aria-label="Call off the session" className="border-t border-live/40 bg-live/5 px-5 py-5 md:px-6">
+      <p className="font-semibold text-foreground">Call off {day}?</p>
+      <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+        Everyone sees it as called off and answers close. It can&apos;t be brought back: if plans change, post a new session.
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => callOff.mutate()}
+          disabled={callOff.isPending}
+          className="min-h-11 rounded-md bg-live px-5 text-sm font-bold uppercase tracking-[0.12em] text-primary-foreground transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70"
+        >
+          {callOff.isPending ? "Calling off…" : "Yes, call it off"}
+        </button>
+        <button
+          ref={keep}
+          type="button"
+          onClick={onClose}
+          disabled={callOff.isPending}
+          className="min-h-11 rounded-md px-4 text-sm font-semibold text-foreground ring-1 ring-rule hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Keep it
+        </button>
+        <p role="alert" className="text-sm text-live empty:hidden">
+          {problem}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function callOffProblem(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return "Sign in again to call it off."
+    if (error.status === 403) return "Only the club's admins can call off a session."
+  }
+  return "Couldn't call it off. Try again."
 }
 
 function Group({ title, hint, rows, emphasis = false }: { title: string; hint: string; rows: RsvpGridRow[]; emphasis?: boolean }) {

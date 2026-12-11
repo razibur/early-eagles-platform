@@ -782,6 +782,12 @@ error. The roll call's editor hands those messages up to the panel's own `role="
 which stays mounted whatever the panel shows below it. Errors the admin can fix (400, a bad fee)
 stay in the form, next to the fields.
 
+**Actions with no way back ask first (P1-037.3).** Calling off a session can't be undone through
+the API (no restore endpoint, edits and answers refused with 409). Such a button sends nothing:
+it opens a question in place that says so in words, and moves focus to the safe choice ("Keep
+it") so a stray Enter backs out. The confirm button is `bg-live text-primary-foreground`, the
+pair the dues desk already uses, so its text stays readable in both themes.
+
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
 the notice feed's lead card, the admin ledgers' four-figure tally (shared
