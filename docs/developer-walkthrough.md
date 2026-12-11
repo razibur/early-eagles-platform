@@ -773,8 +773,7 @@ in a component file. A called-off session isn't asked for its details at all.
 (next, recent, week, details, rsvps, payments), so after posting a session the composer calls
 `invalidateQueries({ queryKey: ["sessions"] })` and every session view on screen refetches. Keep new
 session queries under that prefix. Admin page tests must stub each endpoint a panel will ask for
-once data exists: the dues desk calls `.filter` on `/sessions/{id}/payments` and takes the page
-down if it gets anything other than an array.
+once data exists, or the panel shows its error text.
 
 **Messages that outlast a refetch (P1-037.2).** When a save fails because the board moved on
 (409 called off, 404 gone), the refetch that follows can unmount the component that showed the
@@ -787,6 +786,15 @@ the API (no restore endpoint, edits and answers refused with 409). Such a button
 it opens a question in place that says so in words, and moves focus to the safe choice ("Keep
 it") so a stray Enter backs out. The confirm button is `bg-live text-primary-foreground`, the
 pair the dues desk already uses, so its text stays readable in both themes.
+
+**One crash, one card (P1-038.1).** Every card on `/` and `/admin` sits in a
+[`PanelBoundary`](../apps/web/components/ui/panel-boundary.tsx), built on Next 16's `catchError`
+from `next/error` (not a hand-written class boundary: `catchError` lets `redirect()` and
+`notFound()` through and clears on navigation). Wrap any new card. Its **Try again** calls
+`queryClient.removeQueries({ type: "inactive" })` before `reset()`; without that, TanStack Query
+hands the remounted card the same cached answer that crashed it. Boundaries are the backstop, not
+the plan: still check a list is a list in the `queryFn` (as the roll call and dues desk do), so a
+bad answer reads as an error in words.
 
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
