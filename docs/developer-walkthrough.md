@@ -809,6 +809,16 @@ column was clipped off the card at 320 px (cells pad 8 px below `sm`, and names 
 and the footer links were 17 px tall (now 44 px, iOS's size). Prefer `break-words` to `truncate`
 for anything a member needs to read in full.
 
+**The floating card never traps the page end (P1-024.2).** The cookie banner and install card
+float over the bottom of the screen, but the body pads by `--floating-card-space`, which
+`FloatingCard` keeps equal to its own height through a `ResizeObserver` (the banner grows when
+Preferences opens). [`floating-room.spec.ts`](../apps/web/e2e/floating-room.spec.ts) scrolls every page to
+the end under each card state at 375 and 320 px and checks the last content and the footer's
+Cookie settings clear the card and take a real tap. Any new floating UI should use `FloatingCard`
+rather than its own `fixed` box, or it gets none of this. Both phone-width sweeps share
+[`e2e/support/full-club.ts`](../apps/web/e2e/support/full-club.ts): its `PAGES` list and stubbed
+busy club.
+
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
 the notice feed's lead card, the admin ledgers' four-figure tally (shared
