@@ -1204,6 +1204,15 @@ P1-024 ("looks correct on iPhone SE width") was one line covering every page. Sp
 | P1-024.2 (new) | The cookie banner and install card leave room for the end of a short page and the footer on phones | P1-024.1 | Playwright: with the banner showing, the page's last card and the footer can be scrolled clear of it |
 | P1-024.3 (new) | Real-phone pass with the owner on an Android phone and an iPhone | P1-024.2 | Owner installs, RSVPs and reports a payment on both |
 
+### Who has notifications on, split — P1-036
+
+P1-036 needs an API read nobody had (subscriptions were write-only) and a screen. Two tasks.
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-036.1 (new) | API: `GET /members/notifications` (admins only): each current member with their count of subscribed devices in this club | P0-068.3.1 | Integration: admin sees counts in directory order; another club's subscriptions don't count; member 403; no endpoint or keys in the body |
+| P1-036.2 (new) | Web: `/admin` shows "Notifications on / off" per member, with the iPhone home-screen hint for those off | P1-036.1 | Playwright with the API stubbed |
+
 ---
 
 ## Sequencing notes
