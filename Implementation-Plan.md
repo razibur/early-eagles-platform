@@ -1194,6 +1194,16 @@ Found while testing P1-037.1: the dues desk trusts `GET /sessions/{id}/payments`
 |---|---|---|---|
 | P1-038.1 (new) | Web: a `PanelBoundary` error boundary around each card on `/` and `/admin`, which shows "This part couldn't load" with a Try again button, and the dues desk checks its list is a list | — | Playwright: a malformed payments answer shows the boundary's message in the dues desk while the roll call, session form and notice composer still work; Try again recovers once the answer is good |
 
+### Mobile QA, split — P1-024
+
+P1-024 ("looks correct on iPhone SE width") was one line covering every page. Split into a measured pass, a fix for the floating cards already noted in P1-034 and P1-023, and the hands-on pass that needs real phones.
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-024.1 (new) | Every page at 375 px and 320 px with a full club: no sideways scroll, nothing clipped, taps ≥ 24 px, no text cut short; fix what it finds | — | Playwright `small-screens.spec.ts` green on phone + iphone |
+| P1-024.2 (new) | The cookie banner and install card leave room for the end of a short page and the footer on phones | P1-024.1 | Playwright: with the banner showing, the page's last card and the footer can be scrolled clear of it |
+| P1-024.3 (new) | Real-phone pass with the owner on an Android phone and an iPhone | P1-024.2 | Owner installs, RSVPs and reports a payment on both |
+
 ---
 
 ## Sequencing notes

@@ -140,7 +140,7 @@ function Fixture({ session, now }: { session: SessionSummary; now: Date }) {
         <p className="mt-1 truncate font-semibold text-foreground">
           {when.weekday} · {when.time}
         </p>
-        <p className="truncate text-sm text-muted-foreground">{session.venue}</p>
+        <p className="text-sm break-words text-muted-foreground">{session.venue}</p>
       </div>
       <p className="figures col-span-2 mt-3 border-t border-rule pt-3 text-sm text-muted-foreground sm:col-span-1 sm:mt-0 sm:border-0 sm:pt-0 sm:text-right">
         <span className="label mr-2 sm:mr-0 sm:block">Fee</span>

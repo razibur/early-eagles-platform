@@ -198,7 +198,7 @@ function Fact({ label, children, className }: { label: string; children: React.R
   return (
     <div className={cn("min-w-0", className)}>
       <dt className="label text-muted-foreground">{label}</dt>
-      <dd className="mt-1 truncate font-semibold text-foreground">{children}</dd>
+      <dd className="mt-1 font-semibold break-words text-foreground">{children}</dd>
     </div>
   )
 }
