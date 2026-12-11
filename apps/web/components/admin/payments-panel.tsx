@@ -105,7 +105,11 @@ function SessionLedger({ session }: { session: SessionSummary }) {
   const apiFetch = useApiFetch()
   const rows = useQuery({
     queryKey: paymentsKey(session.id),
-    queryFn: () => apiFetch<UnsettledRow[]>(`/sessions/${session.id}/payments`),
+    queryFn: async () => {
+      const list = await apiFetch<unknown>(`/sessions/${session.id}/payments`)
+      if (!Array.isArray(list)) throw new Error("Unexpected payments list")
+      return list as UnsettledRow[]
+    },
     retry: false,
   })
   const when = describeSession(session)

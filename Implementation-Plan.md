@@ -1186,6 +1186,14 @@ The API has created, edited and called off sessions since P1-006 / P1-006.2, but
 | P1-037.2 (new) | Web: edit the next session (date, time, venue, fee) from the roll call, sent to `PUT /sessions/{id}` | P1-037.1, P1-006.2 | Playwright: the form opens with the session's values; the saved body is exact; a 409 or 404 says it was refreshed |
 | P1-037.3 (new) | Web: call off the next session, with a confirm step, sent to `POST /sessions/{id}/cancel` | P1-037.2 | Playwright: nothing is sent until confirmed; afterwards the roll call reads "called off" |
 
+### One card failing keeps the rest — P1-038 (new, 2026-12-11)
+
+Found while testing P1-037.1: the dues desk trusts `GET /sessions/{id}/payments` to be an array, and when it isn't, the render error unmounts the whole of `/admin` ("This page couldn't load"). Each card already handles API errors in words; a render error in one card shouldn't cost the admin the roll call, the session form and the notices.
+
+| ID | Task | Depends on | Verify |
+|---|---|---|---|
+| P1-038.1 (new) | Web: a `PanelBoundary` error boundary around each card on `/` and `/admin`, which shows "This part couldn't load" with a Try again button, and the dues desk checks its list is a list | — | Playwright: a malformed payments answer shows the boundary's message in the dues desk while the roll call, session form and notice composer still work; Try again recovers once the answer is good |
+
 ---
 
 ## Sequencing notes
