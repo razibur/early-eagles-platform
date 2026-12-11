@@ -5,12 +5,14 @@ import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 // session line, then a couple of groups), at the ledger's own spacing, so the
 // answer drops into place instead of pushing the page about. `rows` mimics the
 // dues desk's one-per-line rows; `chips`, the roll call's wrapped name chips.
+// `figures` is the tally's width: 4 for the ledgers, 2 for the notifications
+// panel (P1-036.2).
 
-export function LedgerSkeleton({ label, groups }: { label: string; groups: "chips" | "rows" }) {
+export function LedgerSkeleton({ label, groups, figures = 4 }: { label: string; groups: "chips" | "rows"; figures?: 2 | 4 }) {
   return (
     <Skeleton label={label} className="mt-6 overflow-hidden rounded-lg bg-card ring-1 ring-rule">
-      <span className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
+      <span className={figures === 4 ? "grid grid-cols-2 gap-px bg-rule sm:grid-cols-4" : "grid grid-cols-2 gap-px bg-rule"}>
+        {Array.from({ length: figures }, (_, i) => (
           <span key={i} className="flex flex-col gap-1 bg-card px-5 py-4 md:px-6">
             <SkeletonBlock className="my-1 h-3 w-16" />
             <SkeletonBlock className="h-10 w-12" />

@@ -30,6 +30,7 @@ const answers: Record<string, unknown> = {
   },
   "/api/leaderboard": names.map((displayName, i) => ({ clerkUserId: ids[i], displayName, imageUrl: null, sessionsAttended: 40 - i * 5, timesPaid: 38 - i * 5, lastPlayed: i < 6 ? "2026-11-22" : null })),
   "/api/members": names.map((displayName, i) => ({ clerkUserId: ids[i], displayName, imageUrl: null, role: i === 0 ? "TenantAdmin" : "Member" })),
+  "/api/members/notifications": names.map((displayName, i) => ({ clerkUserId: ids[i], displayName, imageUrl: null, devices: [2, 1, 0, 0, 1, 0, 0][i] })),
   "/api/announcements": {
     items: [
       {

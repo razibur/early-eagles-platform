@@ -83,7 +83,7 @@ const notice = (n: number) => ({ id: `n${n}`, title: `Notice ${n}`, body: "Court
 const rsvp = (n: number, response: string | null) => ({ clerkUserId: `u${n}`, displayName: `Member ${n}`, imageUrl: null, response })
 const due = (n: number, status: string | null) => ({ clerkUserId: `u${n}`, displayName: `Member ${n}`, amountCents: 1500, status, senderName: status ? "M" : null, reference: status ? "ZL-1" : null, rejectionReason: null })
 
-/** Admin page stubs: the session this week, with the roll call and dues answered unless held. */
+/** Admin page stubs: the session this week, with the roll call, dues and notifications answered unless held. */
 async function adminDesk(page: Page) {
   const ok = (body: unknown) => ({ status: 200, json: body })
   await page.clock.setFixedTime(NOW)
@@ -94,7 +94,10 @@ async function adminDesk(page: Page) {
   )
   await page.route((url) => url.pathname === `/api/sessions/${SESSION}/rsvps`, (route) => route.fulfill(ok([rsvp(1, "Yes"), rsvp(2, null), rsvp(3, "No")])))
   await page.route((url) => url.pathname === `/api/sessions/${SESSION}/payments`, (route) => route.fulfill(ok([due(1, "Reported"), due(2, null)])))
+  await page.route((url) => url.pathname === "/api/members/notifications", (route) => route.fulfill(ok(notified)))
 }
+
+const notified = [1, 2, 3].map((n) => ({ clerkUserId: `u${n}`, displayName: `Member ${n}`, imageUrl: null, devices: n === 1 ? 1 : 0 }))
 
 async function expectSamePlace(placeholder: import("@playwright/test").Locator, landed: import("@playwright/test").Locator, release: () => void) {
   await expect(placeholder).toBeVisible()
@@ -141,6 +144,16 @@ test("the dues desk's placeholder holds the ledger's place, under its heading", 
   const desk = page.getByRole("region", { name: "Dues desk" })
   await expect(desk.getByRole("heading", { name: "Dues desk" })).toBeVisible()
   await expectSamePlace(status(page, "Loading payments"), desk.locator("dl").first(), release)
+})
+
+test("the notifications placeholder holds the ledger's place", async ({ page }) => {
+  await adminDesk(page)
+  const release = await hold(page, [{ path: "/api/members/notifications", body: notified }], false)
+  await page.goto("/admin")
+  // Wait for the ledgers above to settle, so only this panel is in motion.
+  await expect(page.getByRole("region", { name: "Dues desk" }).locator("dl").first()).toBeVisible()
+  const panel = page.getByRole("region", { name: "Notifications", exact: true })
+  await expectSamePlace(status(page, "Loading notifications"), panel.locator("dl"), release)
 })
 
 test("the dues desk keeps its heading while the sessions load", async ({ page }) => {

@@ -41,6 +41,7 @@ async function openAdmin(page: Page, { rsvps, payments }: { rsvps: unknown; paym
   await page.route((url) => url.pathname === "/api/sessions", (route) => route.fulfill({ json: weekOf(route) === "2026-W48" ? [session] : [] }))
   await page.route((url) => url.pathname === "/api/sessions/s48/rsvps", (route) => route.fulfill({ json: rsvps }))
   await page.route((url) => url.pathname === "/api/sessions/s48/payments", (route) => route.fulfill({ json: payments }))
+  await page.route((url) => url.pathname === "/api/members/notifications", (route) => route.fulfill({ json: [] }))
   await page.goto("/admin")
   await answerCookieBanner(page)
 }
@@ -59,7 +60,7 @@ test("on /admin, a payments answer that isn't a list is an error in words, not a
   await openAdmin(page, { rsvps: [], payments: { unexpected: true } })
 
   await expect(page.getByRole("heading", { name: "Dues desk" })).toBeVisible()
-  await expect(page.getByText("Couldn't reach the club right now.")).toBeVisible()
+  await expect(page.getByRole("region", { name: "Dues desk" }).getByText("Couldn't reach the club right now.")).toBeVisible()
   await expect(page.getByRole("alert").filter({ hasText: "This part of the page couldn't load." })).toHaveCount(0)
   await expect(page.getByRole("region", { name: "Roll call" })).toContainText("No members on the roster yet.")
   await expect(page.getByRole("form", { name: "Post a session" })).toBeVisible()

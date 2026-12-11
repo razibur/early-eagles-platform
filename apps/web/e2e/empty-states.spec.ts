@@ -15,6 +15,7 @@ async function newClub(page: Page) {
     "/api/leaderboard": [],
     "/api/announcements": { items: [], nextCursor: null },
     "/api/members": [],
+    "/api/members/notifications": [],
     "/api/whoami": { tenantId: "t", slug: "early-eagles" },
   }
   const unexpected: string[] = []
@@ -41,7 +42,10 @@ for (const { path, says } of [
   },
   { path: "/roster", says: ["No members on the roster yet."] },
   { path: "/announcements", says: ["No notices yet. When an admin posts one, it shows up here."] },
-  { path: "/admin", says: ["No session on the board this week or next.", "No paid sessions last week, this week or next."] },
+  {
+    path: "/admin",
+    says: ["No session on the board this week or next.", "No paid sessions last week, this week or next.", "No members on the roster yet."],
+  },
 ]) {
   test(`${path} on a brand-new club says it's empty, in words`, async ({ page }) => {
     const unexpected = await newClub(page)
