@@ -693,6 +693,15 @@ subscriptions, so a browser still subscribed by someone who left counts for nobo
 never carries an endpoint or key. It's a separate admin route, rather than a field on `/members`,
 because members must not learn who can be reached.
 
+On `/admin`, [`NotificationsPanel`](../apps/web/components/admin/notifications-panel.tsx) shows the
+answer as a third ledger after the roll call and dues desk: the same frame (tally, a strip, name
+chips), with **Off** first because those are the members the admin can help, and the iPhone
+home-screen step spelled out, since iOS won't offer notifications to a page that isn't on the
+home screen. A new admin endpoint the desk calls must also go into the shared stubs
+([`e2e/support/full-club.ts`](../apps/web/e2e/support/full-club.ts), `newClub` in
+`empty-states.spec.ts`, `adminDesk` in `loading-states.spec.ts`), or those sweeps fail on an
+unanswered request.
+
 **Admin badge (P1-018.2).** `StandingsTable` runs a second query, `GET /members`, alongside the
 leaderboard, and badges the rows whose Clerk id [`adminIds`](../apps/web/lib/roster/members.ts)
 returns. It is a separate query rather than a reason to hold the table: if the directory fails,
