@@ -34,4 +34,25 @@ public sealed class EfMemberDirectory : IMemberDirectory
             .ThenBy(m => m.ClerkUserId, StringComparer.Ordinal)
             .ToList();
     }
+
+    public async Task<IReadOnlyList<MemberNotificationStatus>> ListNotificationStatusAsync(CancellationToken cancellationToken)
+    {
+        // Both sets go through the tenant query filter, so a subscription made
+        // in another club never counts here.
+        var members = await context.TenantMembers
+            .AsNoTracking()
+            .Select(m => new MemberNotificationStatus(
+                m.ClerkUserId,
+                m.DisplayName,
+                m.ImageUrl,
+                context.PushSubscriptions.Count(s => s.ClerkUserId == m.ClerkUserId)))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return members
+            .OrderBy(m => m.DisplayName is null)
+            .ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(m => m.ClerkUserId, StringComparer.Ordinal)
+            .ToList();
+    }
 }

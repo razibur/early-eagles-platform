@@ -684,6 +684,15 @@ query filter. It sorts in memory rather than in SQL: a club has tens of members,
 for a case-insensitive sort needs names whose case-sensitive order is different (`dir Ahsan`
 before `Dir Zubair`). Otherwise a case-sensitive sort passes the test too.
 
+**Who can be notified (P1-036.1).** `GET /members/notifications` is the directory again, for
+admins only (`TenantPolicies.Admin`), with `devices`: how many browsers hold a push subscription
+for that member in this club. It's a second method on `IMemberDirectory`, counting
+`PushSubscriptions` per member in one query. Both sets go through the tenant query filter, so a
+member who turned notifications on in another club shows 0 here. Members are listed, not
+subscriptions, so a browser still subscribed by someone who left counts for nobody. The answer
+never carries an endpoint or key. It's a separate admin route, rather than a field on `/members`,
+because members must not learn who can be reached.
+
 **Admin badge (P1-018.2).** `StandingsTable` runs a second query, `GET /members`, alongside the
 leaderboard, and badges the rows whose Clerk id [`adminIds`](../apps/web/lib/roster/members.ts)
 returns. It is a separate query rather than a reason to hold the table: if the directory fails,
