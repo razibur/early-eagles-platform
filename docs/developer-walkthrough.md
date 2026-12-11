@@ -763,6 +763,12 @@ reads search params must sit under `<Suspense>` or the production build refuses 
 page; give the fallback the shape of what loads. Never trust the value: `weekToShow` turns a
 missing, malformed or future week into this week before anything is fetched.
 
+**One query key per resource (P1-015.3).** Each listed session reads `GET /sessions/{id}` with
+`detailsKey(id)` from [`next-session.ts`](../apps/web/lib/sessions/next-session.ts), the same key
+the home card uses, so this Sunday is fetched once and an RSVP on the card updates the list too.
+If two components read the same endpoint, they share one exported key; don't declare a second key
+in a component file. A called-off session isn't asked for its details at all.
+
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
 the notice feed's lead card, the admin ledgers' four-figure tally (shared

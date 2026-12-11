@@ -67,3 +67,21 @@ export function weekCaption(week: string, now: Date): string {
 export function formatLongDate(date: Date): string {
   return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
 }
+
+/**
+ * The member's answer as a listed session reads it (P1-015.3). A Sunday that
+ * has started reads in the past tense, and a yes on it is "played", the same
+ * rule the leaderboard and dues use.
+ */
+export function answerLine(answer: "Yes" | "Maybe" | "No" | null, started: boolean): string {
+  if (started) {
+    if (answer === "Yes") return "You played"
+    if (answer === "No") return "You were out"
+    if (answer === "Maybe") return "You said maybe"
+    return "No answer"
+  }
+  if (answer === "Yes") return "You're in"
+  if (answer === "No") return "You're out"
+  if (answer === "Maybe") return "You're a maybe"
+  return "No answer yet"
+}

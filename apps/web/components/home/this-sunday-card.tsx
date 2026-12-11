@@ -9,7 +9,7 @@ import { useApiFetch } from "@/components/providers/api-provider"
 import { Skeleton, SkeletonBlock } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import { fetchNextSession, NEXT_SESSION_KEY } from "@/lib/sessions/fetch-next"
-import { describeSession, recount, type RsvpAnswer, type SessionDetails } from "@/lib/sessions/next-session"
+import { describeSession, recount, detailsKey, type RsvpAnswer, type SessionDetails } from "@/lib/sessions/next-session"
 import { cn } from "@/lib/utils"
 
 // "This Sunday" on the member home (P1-014): the next session as a match-day
@@ -17,8 +17,6 @@ import { cn } from "@/lib/utils"
 // GET /sessions?week= (this week, then next week once this week's sessions
 // have started) and GET /sessions/{id}; answers with PUT /sessions/{id}/rsvp.
 // Dues for the session sit underneath (DuesStrip, P1-016).
-
-const detailsKey = (id: string) => ["sessions", id] as const
 
 const answers: { value: RsvpAnswer; label: string; hint: string }[] = [
   { value: "Yes", label: "I'm in", hint: "Count me on court" },
