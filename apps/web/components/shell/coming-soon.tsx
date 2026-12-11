@@ -24,7 +24,7 @@ export function ComingSoon({ href }: { href: string }) {
         </div>
         <Link
           href="/"
-          className="mt-10 inline-flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
+          className="mt-8 inline-flex min-h-11 items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
         >
           ← Back to the dashboard
         </Link>

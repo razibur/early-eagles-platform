@@ -796,6 +796,19 @@ hands the remounted card the same cached answer that crashed it. Boundaries are 
 the plan: still check a list is a list in the `queryFn` (as the roll call and dues desk do), so a
 bad answer reads as an error in words.
 
+**The smallest phones are measured, not eyeballed (P1-024.1).**
+[`small-screens.spec.ts`](../apps/web/e2e/small-screens.spec.ts) loads every page at 375 px (iPhone SE)
+and 320 px with a *full* club (long names, a long venue, every card filled), in Chrome and
+WebKit, and checks four things in the page: no sideways scroll; nothing past the screen's edge, or
+past the side of a box that clips it (`overflow-hidden` cards hide what pokes out, so they count;
+a box that scrolls is fine); every tap target at least 24 × 24 px (WCAG 2.5.8; links inside a
+sentence are exempt); and no text cut short with `truncate`'s "…". New pages go in its `pages`
+list; a new endpoint goes in its stub, or the "every request answered" check fails. What it
+found: the venue was truncated on the home card and `/sessions` (it now wraps), the roster's Paid
+column was clipped off the card at 320 px (cells pad 8 px below `sm`, and names break anywhere),
+and the footer links were 17 px tall (now 44 px, iOS's size). Prefer `break-words` to `truncate`
+for anything a member needs to read in full.
+
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
 the notice feed's lead card, the admin ledgers' four-figure tally (shared

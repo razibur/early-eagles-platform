@@ -24,12 +24,15 @@ import { cn } from "@/lib/utils"
 // with sessions played, times paid and last played, from
 // GET /leaderboard?period=year. Any column sorts; your own row is marked.
 // The club's admins carry an Admin badge, from GET /members (P1-018.2).
+// Below sm the cells pad 8 px, not 12, and a long name breaks anywhere, so the
+// four columns fit a 320 px phone; at 12 px the Paid column was clipped off
+// the card (P1-024.1).
 
 type Me = { userId: string }
 
 // `spoken` names the column for screen readers where the label is terse.
 const columns: { key: StandingKey; label: string; spoken: string; numeric: boolean; className?: string }[] = [
-  { key: "standing", label: "#", spoken: "standing", numeric: true, className: "w-12" },
+  { key: "standing", label: "#", spoken: "standing", numeric: true, className: "w-10 sm:w-12" },
   { key: "name", label: "Member", spoken: "name", numeric: false },
   { key: "sessionsAttended", label: "Played", spoken: "sessions played", numeric: true },
   { key: "timesPaid", label: "Paid", spoken: "times paid", numeric: true },
@@ -82,7 +85,7 @@ export function StandingsTable() {
                     onClick={() => choose(column.key)}
                     aria-label={column.key === "standing" ? "Standing" : column.key === "lastPlayed" ? "Last played" : undefined}
                     className={cn(
-                      "label flex min-h-11 w-full items-center gap-1 px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-4",
+                      "label flex min-h-11 w-full items-center gap-1 px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-3 md:px-4",
                       column.numeric && column.key !== "standing" && "justify-end",
                       active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
@@ -111,16 +114,16 @@ export function StandingsTable() {
 function Row({ row, isMe, isAdmin }: { row: RankedRow; isMe: boolean; isAdmin: boolean }) {
   return (
     <tr aria-current={isMe ? "true" : undefined} className={cn("border-b border-rule last:border-b-0", isMe && "bg-primary/10")}>
-      <td className="display figures px-3 py-3 text-2xl text-muted-foreground md:px-4">{row.rank}</td>
-      <th scope="row" className="px-3 py-3 font-semibold md:px-4">
+      <td className="display figures px-2 py-3 text-2xl text-muted-foreground sm:px-3 md:px-4">{row.rank}</td>
+      <th scope="row" className="px-2 py-3 font-semibold wrap-anywhere sm:px-3 md:px-4">
         <span className={cn(row.displayName === null ? "italic text-muted-foreground" : "text-foreground")}>{row.displayName ?? "Unnamed member"}</span>
         {isAdmin && (
           <span className="label ml-2 inline-block rounded-sm px-1.5 py-0.5 align-middle text-muted-foreground ring-1 ring-rule">Admin</span>
         )}
         {isMe && <span className="label ml-2 text-primary">You</span>}
       </th>
-      <td className="display figures px-3 py-3 text-right text-2xl text-foreground md:px-4">{row.sessionsAttended}</td>
-      <td className="display figures px-3 py-3 text-right text-2xl text-foreground md:px-4">{row.timesPaid}</td>
+      <td className="display figures px-2 py-3 text-right text-2xl text-foreground sm:px-3 md:px-4">{row.sessionsAttended}</td>
+      <td className="display figures px-2 py-3 text-right text-2xl text-foreground sm:px-3 md:px-4">{row.timesPaid}</td>
       <td className="figures hidden px-3 py-3 text-right text-sm text-muted-foreground sm:table-cell md:px-4">
         {row.lastPlayed ? formatPlayed(row.lastPlayed) : "—"}
       </td>
