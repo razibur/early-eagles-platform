@@ -776,6 +776,12 @@ session queries under that prefix. Admin page tests must stub each endpoint a pa
 once data exists: the dues desk calls `.filter` on `/sessions/{id}/payments` and takes the page
 down if it gets anything other than an array.
 
+**Messages that outlast a refetch (P1-037.2).** When a save fails because the board moved on
+(409 called off, 404 gone), the refetch that follows can unmount the component that showed the
+error. The roll call's editor hands those messages up to the panel's own `role="status"` line,
+which stays mounted whatever the panel shows below it. Errors the admin can fix (400, a bad fee)
+stay in the form, next to the fields.
+
 **Placeholders shaped like the list (P1-025.2).** A big list's placeholder is drawn in the
 list's own frame, with its own top margin, padding and gaps: the roster's header strip and rows,
 the notice feed's lead card, the admin ledgers' four-figure tally (shared

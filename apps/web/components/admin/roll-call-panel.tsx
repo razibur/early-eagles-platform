@@ -1,19 +1,24 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 
 import { LedgerSkeleton } from "@/components/admin/ledger-skeleton"
 import { POST_SESSION_ID } from "@/components/admin/session-composer"
+import { primaryButton, SessionFields } from "@/components/admin/session-fields"
 import { useApiFetch } from "@/components/providers/api-provider"
 import { ApiError } from "@/lib/api/client"
 import { fetchNextSession, NEXT_SESSION_KEY } from "@/lib/sessions/fetch-next"
 import { describeSession, type RsvpAnswer, type SessionSummary } from "@/lib/sessions/next-session"
+import { editProblem, fromSession, toPayload, type SessionFormValues, type SessionPayload } from "@/lib/sessions/session-form"
 import { cn } from "@/lib/utils"
 
 // The admin's roll call for the next session (P1-033.1): every member against
 // it, so the admin sees who's in and who to chase before Sunday. Reads
 // GET /sessions/{id}/rsvps (P1-007.2), admin only, which lists every current
 // member by name (unnamed last) with their answer, or null for no answer yet.
+// The session line carries an Edit button (P1-037.2) that opens the session
+// form in place and saves with PUT /sessions/{id}.
 
 export type RsvpGridRow = {
   clerkUserId: string
@@ -37,12 +42,18 @@ export function groupRollCall(rows: RsvpGridRow[]) {
 export function RollCallPanel() {
   const apiFetch = useApiFetch()
   const next = useQuery({ queryKey: NEXT_SESSION_KEY, queryFn: () => fetchNextSession(apiFetch), retry: false })
+  // Held here, not in the editor: after a 404 or 409 the refetch can replace
+  // the grid (the session is gone or called off), and the reason must stay.
+  const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
 
   return (
     <section aria-labelledby="roll-call" className="mt-10">
       <h2 id="roll-call" className="display text-3xl uppercase text-foreground md:text-4xl">
         Roll call
       </h2>
+      <p role="status" aria-live="polite" className={cn("text-sm empty:hidden", flash?.ok ? "text-primary" : "text-live", flash && "mt-3")}>
+        {flash?.text}
+      </p>
       {next.isPending ? (
         <LedgerSkeleton label="Loading the roll call" groups="chips" />
       ) : next.isError ? (
@@ -58,14 +69,15 @@ export function RollCallPanel() {
       ) : next.data.status === "Cancelled" ? (
         <Notice>{line(next.data)}: called off. Nobody to chase.</Notice>
       ) : (
-        <Grid key={next.data.id} session={next.data} />
+        <Grid key={next.data.id} session={next.data} onFlash={setFlash} />
       )}
     </section>
   )
 }
 
-function Grid({ session }: { session: SessionSummary }) {
+function Grid({ session, onFlash }: { session: SessionSummary; onFlash: (flash: { text: string; ok: boolean } | null) => void }) {
   const apiFetch = useApiFetch()
+  const [editing, setEditing] = useState(false)
   const rows = useQuery({
     queryKey: rsvpsKey(session.id),
     queryFn: async () => {
@@ -89,7 +101,23 @@ function Grid({ session }: { session: SessionSummary }) {
         <Figure label="Out" value={groups.no.length} />
         <Figure label="No answer" value={groups.unanswered.length} tone={groups.unanswered.length ? "text-shuttle" : "text-foreground"} />
       </dl>
-      <p className="border-t border-rule px-5 py-3 text-sm text-muted-foreground md:px-6">{line(session)}</p>
+      {editing ? (
+        <SessionEditor session={session} onFlash={onFlash} onClose={() => setEditing(false)} />
+      ) : (
+        <div className="flex items-center justify-between gap-3 border-t border-rule px-5 py-2 md:px-6">
+          <p className="min-w-0 py-1 text-sm text-muted-foreground">{line(session)}</p>
+          <button
+            type="button"
+            onClick={() => {
+              onFlash(null)
+              setEditing(true)
+            }}
+            className="label min-h-11 shrink-0 rounded-md px-3 text-primary ring-1 ring-rule transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Edit<span className="sr-only"> this session</span>
+          </button>
+        </div>
+      )}
 
       {rows.data.length === 0 ? (
         <p className="border-t border-rule px-5 py-8 text-center font-semibold text-foreground md:px-6">No members on the roster yet.</p>
@@ -102,6 +130,63 @@ function Grid({ session }: { session: SessionSummary }) {
         </>
       )}
     </div>
+  )
+}
+
+// The next session's details, changed in place (P1-037.2). Sends every field,
+// fee included, so the API never falls back to keeping an old value.
+function SessionEditor({ session, onFlash, onClose }: { session: SessionSummary; onFlash: (flash: { text: string; ok: boolean } | null) => void; onClose: () => void }) {
+  const apiFetch = useApiFetch()
+  const queryClient = useQueryClient()
+  const [values, setValues] = useState<SessionFormValues>(() => fromSession(session))
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const save = useMutation({
+    mutationFn: (payload: SessionPayload) => apiFetch<void>(`/sessions/${session.id}`, { method: "PUT", json: payload }),
+    onMutate: () => setProblem(null),
+    onSuccess: () => {
+      onFlash({ text: "Saved. Members see the new details.", ok: true })
+      onClose()
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
+        onFlash({ text: editProblem(error), ok: false })
+        onClose()
+      } else setProblem(editProblem(error))
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["sessions"] }),
+  })
+
+  return (
+    <form
+      aria-label="Edit the session"
+      noValidate
+      className="grid gap-4 border-t border-rule bg-background/40 px-5 py-5 sm:grid-cols-2 md:px-6"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const result = toPayload(values)
+        if ("problem" in result) return setProblem(result.problem)
+        save.mutate(result.payload)
+      }}
+    >
+      <SessionFields values={values} onChange={setValues} />
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <button type="submit" disabled={save.isPending} className={primaryButton}>
+          {save.isPending ? "Saving…" : "Save changes"}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={save.isPending}
+          className="min-h-11 rounded-md px-4 text-sm font-semibold text-muted-foreground ring-1 ring-rule hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Close
+        </button>
+        <p role="alert" className="text-sm text-live empty:hidden">
+          {problem}
+        </p>
+      </div>
+    </form>
   )
 }
 
