@@ -206,7 +206,7 @@ does it by hand, and so do we. Three pieces:
 1. **`apps/web/public/sw.js`** — served as-is from `/sw.js`. It calls `skipWaiting()` on
    install and `clients.claim()` on activate, and nothing else: **no `fetch` handler, no
    caches**, so every request goes to the network and a deploy can't be hidden behind a stale
-   cache. Push handlers join it in P0-068.2.
+   cache. It also shows pushes as notifications (P0-068.2.1, below).
 2. **`apps/web/components/pwa/service-worker-registration.tsx`** — a Client Component that
    registers `/sw.js` in a `useEffect` with `scope: "/"` and `updateViaCache: "none"`, and
    renders nothing. It sits at the end of `<body>` in `app/layout.tsx`.
@@ -222,6 +222,8 @@ Check it: `npm run dev`, open http://localhost:3000, then DevTools → **Applica
 workers** shows `/sw.js` *activated and running* for scope `/`. In the console,
 `navigator.serviceWorker.controller` is non-null on the **first** visit (that's
 `clients.claim()`). `curl -I http://localhost:3000/sw.js` shows the three headers.
+
+**Pushes (P0-068.2.1).** The same `sw.js` has a `push` handler and a `notificationclick` handler. The sender (P1-026) posts JSON `{ title, body, url, tag }`, and every field is optional. Browsers only allow push for messages the user sees, so every push shows *something*: “Early Eagles” when there is no title, and non-JSON text as the body. The title is cut to 120 characters and the body to 400. A `tag` replaces an older notification about the same thing. `url` is accepted only as a path on this site; anything else becomes `/`, so a payload can't send a member to another site. A tap focuses a window already on that page, or opens one. [`e2e/push-handler.spec.ts`](../apps/web/e2e/push-handler.spec.ts) tests this without VAPID keys. It grants the notification permission, enables the DevTools protocol's `ServiceWorker` domain to learn the registration id, and delivers pushes with `ServiceWorker.deliverPushMessage`. Then it reads `registration.getNotifications()`. A real tap can't be scripted, so the tap tests call the worker's top-level `openNotification` through `worker.evaluate`, with `self.clients` replaced by stand-in windows.
 
 > ⚠ **Gotcha — a cached worker outlives the deploy.** Without `updateViaCache: "none"` *and*
 > `no-cache` on `/sw.js`, the browser can keep checking against a cached copy of the old worker,
@@ -3488,7 +3490,7 @@ for the task breakdown and [`Plan.md`](../Plan.md) for the full stack/roadmap.
 | Area | Status | Where it plugs in |
 |---|---|---|
 | **Service Bus end-to-end runs** (P0-050.3, P0-052.2, P0-026.2.2) | done locally (2026-11-02) | green against the compose emulator; CI still skips them (no `EE_SERVICEBUS_EMULATOR` there) |
-| **Web Push** (P0-068) | subscribe built | `push_subscriptions` table and `POST /api/push/subscribe` (P0-068.3, P0-068.4, §9.10); VAPID keys (P0-068.1) and the service worker half (P0-068.2) wait on the vault; sending is P1-026 |
+| **Web Push** (P0-068) | subscribe built | `push_subscriptions` table and `POST /api/push/subscribe` (P0-068.3, P0-068.4, §9.10); the worker shows pushes and handles taps (P0-068.2.1, §4.1); subscribing in the browser (P0-068.2.2) and the VAPID keys (P0-068.1) are next; sending is P1-026 |
 | **Clerk auth** (B2B Orgs = tenants) | started | the signed webhook endpoint provisions tenants from `organization.created` and members from `organizationMembership.created` (§8.5); and keeps each member's profile in step with `user.updated` (P0-036.4–.5); and accepts Clerk session tokens as JWT bearer, with the active organization read from them (P0-035.2–.3, §8.6); and grants `tenant-admin` / `member` only on the session's own club (P0-038.1); `TenantMember` / `TenantAdmin` policies (P0-038.2) |
 | **Email (Resend)** | sender built | `IEmailSender` with a Resend and a logging implementation (P0-053.1, §9.9); the first real send waits for the account (P0-011, P0-055) |
 | **Stripe Billing** | started | signed webhook endpoint (P0-043.1, P0-044, §8.7); tenant Stripe ids (P0-045.1); checkout → `SubscriptionStarted` (P0-043.2); failed payment → past due (P0-043.4); subscription events → suspend / reactivate / end on Free (P0-043.3); price → plan through `Stripe:Prices` (P0-045.2; empty until the dashboard prices, P0-042; a new subscription's plan waits for its first `updated`, see §8.7); checkout UI Phase 2. Tenant *subscription* billing only — **not** member dues |

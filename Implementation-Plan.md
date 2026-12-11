@@ -1215,6 +1215,16 @@ P1-036 needs an API read nobody had (subscriptions were write-only) and a screen
 
 ---
 
+### Push in the service worker, split — P0-068.2 (2026-12-11)
+
+Showing a push and handling the tap need no keys: Chrome's DevTools protocol can deliver a push to the worker directly. Only subscribing needs the public VAPID key. So the worker half goes first.
+
+| ID | Task | Depends on | Acceptance |
+|---|---|---|---|
+| P0-068.2.1 (new) | `public/sw.js`: `push` shows a notification from a JSON `{ title, body, url, tag }` payload (defaults for anything missing or malformed, same-site paths only); `notificationclick` focuses a window on that page or opens one | P0-067.1 | Playwright (desktop Chrome): pushes delivered over CDP show the expected notification; an off-site link becomes `/`; a tap picks the open window or opens the page |
+| P0-068.2.2 (new) | Web: “Turn on notifications”, subscribing with `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and posting to `POST /api/push/subscribe` | P0-068.2.1, P0-068.3.2 | Playwright with `PushManager` stubbed: the exact body is posted; missing key, refused permission and an iPhone outside the home screen are each explained |
+| P0-068.2.3 (new) | With the real key: a subscription is obtained and stored | P0-068.1, P0-068.2.2 | Row in `push_subscriptions` after turning it on in Chrome |
+
 ## Sequencing notes
 
 - **Backend solution skeleton (P0-020..P0-027) and frontend foundations (P0-064..P0-077) can run in parallel.** They meet at P0-039 (Clerk wiring) and P0-071 (auth fetch client).
