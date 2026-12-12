@@ -7,7 +7,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace EarlyEagles.Api.Notifications;
 
 /// <summary>
-/// <c>POST /api/push/subscribe</c> (P0-068.3.2): the page posts its browser's
+/// <c>POST /push/subscribe</c> (P0-068.3.2), reached from the browser as
+/// <c>/api/push/subscribe</c> through the web app's forwarder (ADR-0016, P0-068.3.3): the page posts its browser's
 /// <c>PushSubscription.toJSON()</c> and the API stores it for the signed-in
 /// member in this club. Members of the request's tenant only
 /// (<see cref="TenantPolicies.Member"/>): no token → 401, another club's
@@ -15,7 +16,7 @@ namespace EarlyEagles.Api.Notifications;
 /// </summary>
 public static class PushEndpoints
 {
-    public const string SubscribeRoute = "/api/push/subscribe";
+    public const string SubscribeRoute = "/push/subscribe";
 
     public static IEndpointRouteBuilder MapPushEndpoints(this IEndpointRouteBuilder routes)
     {

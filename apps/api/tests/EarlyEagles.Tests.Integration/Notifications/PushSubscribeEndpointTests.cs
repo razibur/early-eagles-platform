@@ -16,7 +16,7 @@ using Npgsql;
 namespace EarlyEagles.Tests.Integration.Notifications;
 
 // P0-068.3.2 + P0-068.4 — a member posts the browser's PushSubscription.toJSON()
-// to POST /api/push/subscribe on their club's subdomain and a push_subscriptions
+// to POST /push/subscribe on their club's subdomain and a push_subscriptions
 // row appears for them in that club, audited. Uses its own tenants (Epsilon,
 // Zeta) so it doesn't disturb the shared Alpha/Beta fixtures.
 [Collection(PostgresCollectionDefinition.Name)]
@@ -60,7 +60,9 @@ public sealed class PushSubscribeEndpointTests : IAsyncLifetime
         var endpoint = NewEndpoint();
         using var factory = new PushFactory(fixture.ConnectionString, environment);
 
-        var response = await ClientFor(factory, EpsilonSlug, "user_push_1").PostAsJsonAsync(PushEndpoints.SubscribeRoute, Body(endpoint));
+        // The literal path, not the constant: the web app forwards /api/push/subscribe
+        // here with /api taken off (ADR-0016), so the route must not carry it (P0-068.3.3).
+        var response = await ClientFor(factory, EpsilonSlug, "user_push_1").PostAsJsonAsync("/push/subscribe", Body(endpoint));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var id = (await response.Content.ReadFromJsonAsync<PushSubscribeResponse>())!.Id;

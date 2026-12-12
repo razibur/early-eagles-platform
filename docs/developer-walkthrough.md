@@ -2188,7 +2188,8 @@ them in `push_subscriptions` so it can notify the member later (P1-026).
   host: no IP literals, `localhost` or single-label hosts, and no user info. No real push service
   uses those, and they would point the sender at the API's own network.
 
-**The endpoint (P0-068.3.2).** `POST /api/push/subscribe` on the club's subdomain takes the
+**The endpoint (P0-068.3.2).** `POST /push/subscribe` on the club's subdomain (the browser calls
+`/api/push/subscribe`, which the web app forwards with `/api` taken off, ADR-0016) takes the
 browser's `subscription.toJSON()` unchanged:
 
 ```json
@@ -3490,7 +3491,7 @@ for the task breakdown and [`Plan.md`](../Plan.md) for the full stack/roadmap.
 | Area | Status | Where it plugs in |
 |---|---|---|
 | **Service Bus end-to-end runs** (P0-050.3, P0-052.2, P0-026.2.2) | done locally (2026-11-02) | green against the compose emulator; CI still skips them (no `EE_SERVICEBUS_EMULATOR` there) |
-| **Web Push** (P0-068) | subscribe built | `push_subscriptions` table and `POST /api/push/subscribe` (P0-068.3, P0-068.4, §9.10); the worker shows pushes and handles taps (P0-068.2.1, §4.1); subscribing in the browser (P0-068.2.2) and the VAPID keys (P0-068.1) are next; sending is P1-026 |
+| **Web Push** (P0-068) | subscribe built | `push_subscriptions` table and `POST /push/subscribe` (P0-068.3, P0-068.4, §9.10); the worker shows pushes and handles taps (P0-068.2.1, §4.1); subscribing in the browser (P0-068.2.2) and the VAPID keys (P0-068.1) are next; sending is P1-026 |
 | **Clerk auth** (B2B Orgs = tenants) | started | the signed webhook endpoint provisions tenants from `organization.created` and members from `organizationMembership.created` (§8.5); and keeps each member's profile in step with `user.updated` (P0-036.4–.5); and accepts Clerk session tokens as JWT bearer, with the active organization read from them (P0-035.2–.3, §8.6); and grants `tenant-admin` / `member` only on the session's own club (P0-038.1); `TenantMember` / `TenantAdmin` policies (P0-038.2) |
 | **Email (Resend)** | sender built | `IEmailSender` with a Resend and a logging implementation (P0-053.1, §9.9); the first real send waits for the account (P0-011, P0-055) |
 | **Stripe Billing** | started | signed webhook endpoint (P0-043.1, P0-044, §8.7); tenant Stripe ids (P0-045.1); checkout → `SubscriptionStarted` (P0-043.2); failed payment → past due (P0-043.4); subscription events → suspend / reactivate / end on Free (P0-043.3); price → plan through `Stripe:Prices` (P0-045.2; empty until the dashboard prices, P0-042; a new subscription's plan waits for its first `updated`, see §8.7); checkout UI Phase 2. Tenant *subscription* billing only — **not** member dues |
@@ -3589,6 +3590,7 @@ A quick index of the traps documented above, for when you hit the symptom:
 | `BCP081: does not have types available` | API version newer than the Bicep CLI's type library; properties go unchecked | pin the newest version the CLI has types for |
 | Container Apps environment has no *Logs* blade in the portal | logs destination is `azure-monitor` | query the Log Analytics workspace directly |
 | The install card never appears | the device was already asked, the cookie choice is still open, or Chrome hasn't judged the app installable | delete `ee-install-card`, decide cookies, check DevTools → Application → Manifest (§4.1) |
+| The browser's `POST /api/push/subscribe` is a 404 | the API route carried its own `/api`, and the forwarder strips `/api`, so it reached `/api/api/push/subscribe` | API routes never start with `/api`; the subscribe route is `/push/subscribe` (P0-068.3.3) |
 | Users keep running an old service worker after a deploy | `/sw.js` came from a cache | keep `updateViaCache: "none"` + `no-cache` on `/sw.js` (§4.1) |
 | `npm run build`: `'textTransform' does not exist in type …XAxisTickContentProps` | CSS-only property passed as an SVG attribute in a Recharts `tick` object | move it into `tick.style` (§4.1) |
 | DevTools says the app isn't installable: *incognito* | private / automation profile | test in a normal profile (§4.2) |
