@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { AccountPanel } from "@/components/account/account-panel"
+import { DeviceNotifications } from "@/components/account/device-notifications"
 import { EditProfileButton } from "@/components/account/edit-profile-button"
 import { ProfileCard } from "@/components/account/profile-card"
 import { authMode } from "@/lib/auth/config"
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Your account — Early Eagles" }
 // here with Clerk on (proxy.ts sends them to /sign-in); in a build without
 // Clerk the panel shows what the API says to an anonymous caller. Your name and
 // photo sit on top (P1-021), with Clerk's profile window to change them.
+// Notifications for this device come last (P0-068.2.2).
 export default function AccountPage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-12 md:px-8 md:py-16">
@@ -21,6 +23,7 @@ export default function AccountPage() {
       </p>
       <ProfileCard edit={authMode() === "clerk" ? <EditProfileButton /> : undefined} />
       <AccountPanel />
+      <DeviceNotifications />
     </main>
   )
 }

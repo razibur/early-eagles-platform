@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
 import { E2E_PROXY_KEY, ECHO_API_PORT } from "./e2e/fixtures/echo-api-settings"
+import { E2E_VAPID_PUBLIC_KEY } from "./e2e/fixtures/push-settings"
 
 // Browser tests for the web app (P0-070.4). Run against a production build
 // (`next build` + `next start`), not the dev server: dev adds its own overlay
@@ -58,6 +59,8 @@ export default defineConfig({
         EE_AUTH_DISABLED: "1",
         EE_API_ORIGIN: `http://127.0.0.1:${ECHO_API_PORT}`,
         EE_API_PROXY_KEY: E2E_PROXY_KEY,
+        // A public key with no private half, so "Turn on notifications" can run (P0-068.2.2).
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: E2E_VAPID_PUBLIC_KEY,
       },
     },
     {
