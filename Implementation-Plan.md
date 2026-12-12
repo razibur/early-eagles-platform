@@ -1223,6 +1223,7 @@ Showing a push and handling the tap need no keys: Chrome's DevTools protocol can
 |---|---|---|---|
 | P0-068.2.1 (new) | `public/sw.js`: `push` shows a notification from a JSON `{ title, body, url, tag }` payload (defaults for anything missing or malformed, same-site paths only); `notificationclick` focuses a window on that page or opens one | P0-067.1 | Playwright (desktop Chrome): pushes delivered over CDP show the expected notification; an off-site link becomes `/`; a tap picks the open window or opens the page |
 | P0-068.2.2 (new) | Web: “Turn on notifications”, subscribing with `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and posting to `POST /api/push/subscribe` | P0-068.2.1, P0-068.3.2 | Playwright with `PushManager` stubbed: the exact body is posted; missing key, refused permission and an iPhone outside the home screen are each explained |
+| P0-068.3.3 (new) | API: the subscribe route is `/push/subscribe`; it carried `/api`, which the web forwarder strips, so the browser could not reach it | P0-068.3.2, ADR-0016 | Integration: a post to the literal `/push/subscribe` stores the row |
 | P0-068.2.3 (new) | With the real key: a subscription is obtained and stored | P0-068.1, P0-068.2.2 | Row in `push_subscriptions` after turning it on in Chrome |
 
 ## Sequencing notes
