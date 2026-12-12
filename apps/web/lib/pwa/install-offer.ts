@@ -7,6 +7,8 @@
 //
 // The listeners attach when this module loads, not in an effect: the event can
 // fire before React hydrates, and it isn't sent twice.
+import { isIos, isStandalone } from "./device"
+
 export const INSTALL_CARD_STORAGE_KEY = "ee-install-card"
 
 export type InstallOffer = "prompt" | "ios"
@@ -40,17 +42,6 @@ if (typeof window !== "undefined") {
     closed = true
     notify()
   })
-}
-
-function isStandalone() {
-  const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true
-  return iosStandalone || window.matchMedia("(display-mode: standalone)").matches
-}
-
-function isIos() {
-  const { userAgent, maxTouchPoints } = navigator
-  // iPadOS Safari reports itself as a Mac; only the touch points give it away.
-  return /iPad|iPhone|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)
 }
 
 function hasBeenShown() {
