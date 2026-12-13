@@ -193,6 +193,7 @@ public static class DependencyInjection
         services.AddScoped<IFeatureFlags, ConfigurationFeatureFlags>();
 
         AddEmailSender(services, configuration);
+        AddPushSender(services, configuration);
         AddOutboxPublisher(services, configuration);
 
         services.AddHostedService<OutboxProcessor>();
@@ -241,6 +242,37 @@ public static class DependencyInjection
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
             client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("EarlyEagles", UserAgentVersion));
         });
+    }
+
+    // Web Push (P1-026.3). With a VAPID private key: the Web Push sender, over
+    // a typed HttpClient. The key must pair with the public key and come with a
+    // contact subject, or startup fails. Without one: the logging stand-in, so
+    // every push path runs on a laptop and nothing is sent (until P0-068.1).
+    private static void AddPushSender(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<WebPushOptions>()
+            .Bind(configuration.GetSection(WebPushOptions.SectionName))
+            .Validate(
+                options => !options.IsConfigured || HasSigningKey(options),
+                $"{WebPushOptions.SectionName}:{nameof(WebPushOptions.PublicKey)} and {nameof(WebPushOptions.PrivateKey)} must be a matching P-256 key pair, base64url.")
+            .Validate(
+                options => !options.IsConfigured || WebPushOptions.IsValidSubject(options.Subject),
+                $"{WebPushOptions.SectionName}:{nameof(WebPushOptions.Subject)} must be a contact for push services: 'mailto:you@example.com' or an https URL.")
+            .ValidateOnStart();
+
+        if (string.IsNullOrEmpty(configuration[$"{WebPushOptions.SectionName}:{nameof(WebPushOptions.PrivateKey)}"]))
+        {
+            services.AddSingleton<IPushSender, LoggingPushSender>();
+            return;
+        }
+
+        services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(30));
+    }
+
+    private static bool HasSigningKey(WebPushOptions options)
+    {
+        using var key = options.TryCreateSigningKey();
+        return key is not null;
     }
 
     // Where outbox rows go (P0-050.2.2), and who listens (P0-052). Azure: the namespace from config,
