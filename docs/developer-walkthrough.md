@@ -2207,6 +2207,36 @@ names the field. The command is audited like every other.
 VAPID keys (P0-068.1) aren't needed to *store* a subscription, only to send one, so this part
 works before the keys exist.
 
+**Sending (P1-026.3).** `WebPushSender` (Infrastructure/Notifications) is written on the BCL, with no
+Web Push package:
+
+- `WebPushEncryption`: RFC 8291 over `aes128gcm`. It uses ECDH with a fresh P-256 key per push,
+  `HKDF.DeriveKey` for the key and nonce, and `AesGcm`. Everything goes in one record, so a payload
+  is at most 3,993 bytes. Its test reproduces RFC 8291 Appendix A byte for byte.
+- `VapidToken`: an ES256 JWT for the push service's origin, valid 12 hours, signed in IEEE P1363
+  form. It is sent as `Authorization: vapid t=…, k=<public key>`.
+- Answers: 201/200/202 mean delivered. 404/410 mean gone, and the notifier prunes the row.
+  Anything else throws, so the bus retries. Pushes carry `TTL: 86400` and `Urgency: normal`.
+- `PushServiceHosts`: the sender only POSTs to FCM, Mozilla, Apple and WNS hosts. The endpoint comes
+  from a member's browser, so without the list a member could aim the API at any https name,
+  including one that resolves inside the network. Anything else, or keys that don't decode, is
+  never called and counts as gone.
+
+Settings (`WebPush__PrivateKey` from user-secrets / Key Vault, never appsettings):
+
+| Key | What |
+|---|---|
+| `WebPush:PublicKey` | base64url uncompressed P-256 point; **the same value** as the web build's `NEXT_PUBLIC_VAPID_PUBLIC_KEY` |
+| `WebPush:PrivateKey` | base64url 32-byte scalar; unset means `LoggingPushSender` (logs, sends nothing) |
+| `WebPush:Subject` | `mailto:…` or an `https:` URL for push services to reach the operator |
+
+With a private key set, the public key must pair with it and the subject must be valid, or startup
+fails (`ValidateOnStart`).
+
+> ⚠ **Gotcha — an off-curve key is a different exception per OS.** Importing a point that isn't on
+> P-256 throws `PlatformNotSupportedException` on Windows (CNG) and `CryptographicException` on
+> Linux. The sender and the key check catch both.
+
 ### 9.11 Feature flags (P1-031)
 
 Every new user-facing capability ships behind a flag, off in production, and tenants opt in.
