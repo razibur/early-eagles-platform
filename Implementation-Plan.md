@@ -1226,6 +1226,18 @@ Showing a push and handling the tap need no keys: Chrome's DevTools protocol can
 | P0-068.3.3 (new) | API: the subscribe route is `/push/subscribe`; it carried `/api`, which the web forwarder strips, so the browser could not reach it | P0-068.3.2, ADR-0016 | Integration: a post to the literal `/push/subscribe` stores the row |
 | P0-068.2.3 (new) | With the real key: a subscription is obtained and stored | P0-068.1, P0-068.2.2 | Row in `push_subscriptions` after turning it on in Chrome |
 
+### Push to admins on a reported payment, split — P1-026 (2026-12-13)
+
+Only the final check needs real VAPID keys: the message, the database reads, the encryption and the bus wiring can all be built and tested with keys generated in the test. The event (`PaymentReported`) is already raised and goes out through the outbox; nothing listens yet.
+
+| ID | Task | Depends on | Acceptance |
+|---|---|---|---|
+| P1-026.1 (new) | Application: `PaymentReportedNotifier` + ports `IPaymentPushDirectory`, `IPushSender`, `IPushSubscriptionPruner` | P0-068.2.1 (payload shape) | Unit: the message's exact text, url and tag; every device tried; gone devices pruned in that club; first failure rethrown after the rest |
+| P1-026.2 (new) | Infrastructure: EF directory (admins' devices in the payment's club, no ambient tenant) + pruner | P1-026.1 | Integration: only this club's admins' devices; another club's rows untouched by the pruner |
+| P1-026.3 (new) | Infrastructure: Web Push sender (RFC 8291 aes128gcm, RFC 8292 VAPID), 404/410 → Gone, other failures thrown | P1-026.1 | Unit: a push the test decrypts with its own browser keys reads back the payload; the VAPID JWT verifies with the public key |
+| P1-026.4 (new) | Bus: `payment-reports` subscription + handler | P1-026.2, P1-026.3 | Unit: the handler drives the notifier from a bus message, like `PaymentConfirmedHandler` |
+| P1-026.5 (new) | Real keys: a report reaches an admin's phone | P0-068.1, P1-026.4 | Seen on a device |
+
 ## Sequencing notes
 
 - **Backend solution skeleton (P0-020..P0-027) and frontend foundations (P0-064..P0-077) can run in parallel.** They meet at P0-039 (Clerk wiring) and P0-071 (auth fetch client).
