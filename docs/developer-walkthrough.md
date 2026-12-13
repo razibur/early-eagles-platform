@@ -2364,7 +2364,12 @@ every admin device through `IPushSender`. Two rules when changing it:
   bus retries. A retry pushes again to devices that already got it. The tag makes the second
   notification replace the first instead of stacking.
 - The notifier isn't in DI yet. Development validates the container at startup, so registering it
-  before its ports have implementations (P1-026.2/.3) breaks `dotnet run`.
+  before its ports have implementations breaks `dotnet run`. The database side is in (P1-026.2); the
+  sender (P1-026.3) is not.
+- `EfPaymentPushDirectory` joins the subscriptions to the club's *current* admins, so stepping
+  someone down stops their payment pushes without touching their browser. `EfPushSubscriptionPruner`
+  deletes with the tenant in the `WHERE`, so a stray id can't reach another club. The delete isn't
+  audited, because nobody chose it.
 
 ### 9.15 Announcements (P1-001.4)
 

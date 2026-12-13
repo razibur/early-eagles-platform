@@ -119,6 +119,10 @@ public static class DependencyInjection
         services.AddScoped<ISessionPaymentRepository, EfSessionPaymentRepository>();
         services.AddScoped<IPaymentReader, EfPaymentReader>();
         services.AddScoped<IPaymentEmailDirectory, EfPaymentEmailDirectory>();
+
+        // Push to admins on a reported payment (P1-026.2): own contexts, tenant explicit.
+        services.AddScoped<IPaymentPushDirectory, EfPaymentPushDirectory>();
+        services.AddScoped<IPushSubscriptionPruner, EfPushSubscriptionPruner>();
         services.AddScoped<IAnnouncementRepository, EfAnnouncementRepository>();
         services.AddScoped<IAnnouncementReader, EfAnnouncementReader>();
         services.AddScoped<IMemberDirectory, EfMemberDirectory>();
