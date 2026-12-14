@@ -18,7 +18,7 @@
          JwtBearer through Microsoft.IdentityModel.Tokens 8.19.2. 10.0.16 is the first version patched
          against CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, .NET denial of service). Bumping JwtBearer alone
          doesn't help: IdentityModel still asks for >= 10.0.2. Drop once IdentityModel moves past it. -->
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.0" />
     <!-- Telemetry (P0-089.1). The Azure Monitor distro brings OpenTelemetry 1.15.x
          with ASP.NET Core + HttpClient instrumentation; the OTLP exporter and Npgsql
          instrumentation are pinned to that same 1.15 line so nothing drags the core
