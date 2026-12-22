@@ -54,6 +54,8 @@ param serviceBusTopics topic[] = [
     subscriptions: [
       // PaymentConfirmedHandler (P0-052).
       { name: 'payments', subject: 'PaymentConfirmed' }
+      // PaymentReportedHandler (P1-026.4): Web Push to the club's admins.
+      { name: 'payment-reports', subject: 'PaymentReported' }
     ]
   }
 ]

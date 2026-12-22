@@ -1989,8 +1989,17 @@ so a crash mid-handle redelivers, up to `MaxDeliveryCount` (10), then dead-lette
 must therefore be idempotent on `MessageId`, which is the outbox row id. Today it logs
 (`EventId 1301`); dues tracking (Phase 1) gives it real work in `HandleAsync`.
 
-**Running the bus tests.** `OutboxToServiceBusTests` (P0-050.3) and `PaymentConfirmedHandlerTests`
-(P0-052.2) are marked `[ServiceBusEmulatorFact]` and **skip** unless `EE_SERVICEBUS_EMULATOR`
+**More consumers (P1-026.4).** The receive loop lives in the abstract
+[`SubscriptionHandler`](../apps/api/src/EarlyEagles.Infrastructure/Messaging/SubscriptionHandler.cs);
+a consumer names its `Subscription` and implements `HandleAsync`, calling `LogReceived` first. Adding
+one takes four edits that must agree: the subclass, `AddHostedService<…>()` next to the others in
+`AddOutboxPublisher`, a subscription with its `Label` filter in `infra/local/servicebus/Config.json`,
+and the same `{ name, subject }` in `main.dev.bicep`'s `serviceBusTopics`. The emulator reads its
+config only at start, so after editing it run `docker compose --profile bus up -d --force-recreate servicebus`.
+Today: `payments` (`PaymentConfirmed` → email) and `payment-reports` (`PaymentReported` → push).
+
+**Running the bus tests.** `OutboxToServiceBusTests` (P0-050.3), `PaymentConfirmedHandlerTests`
+(P0-052.2) and `PaymentReportedHandlerTests` (P1-026.4) are marked `[ServiceBusEmulatorFact]` and **skip** unless `EE_SERVICEBUS_EMULATOR`
 holds the emulator's connection string. The suite never starts the emulator itself, because
 starting it means accepting its licence:
 
@@ -2393,9 +2402,10 @@ every admin device through `IPushSender`. Two rules when changing it:
 - Try every device, prune the ones reported gone (404/410), *then* rethrow the first failure, so the
   bus retries. A retry pushes again to devices that already got it. The tag makes the second
   notification replace the first instead of stacking.
-- The notifier isn't in DI yet. Development validates the container at startup, so registering it
-  before its ports have implementations breaks `dotnet run`. The database side is in (P1-026.2); the
-  sender (P1-026.3) is not.
+- `PaymentReportedHandler` (P1-026.4) reads `domain-events/payment-reports` (`Subject =
+  PaymentReported`) and calls the notifier in a fresh scope. A body with no payment or club id is
+  completed without pushing; a body that isn't JSON throws and dead-letters. The notifier is
+  registered in `AddApplication`; its three ports come from `AddInfrastructure`.
 - `EfPaymentPushDirectory` joins the subscriptions to the club's *current* admins, so stepping
   someone down stops their payment pushes without touching their browser. `EfPushSubscriptionPruner`
   deletes with the tenant in the `WHERE`, so a stray id can't reach another club. The delete isn't
@@ -3539,7 +3549,7 @@ for the task breakdown and [`Plan.md`](../Plan.md) for the full stack/roadmap.
 | Area | Status | Where it plugs in |
 |---|---|---|
 | **Service Bus end-to-end runs** (P0-050.3, P0-052.2, P0-026.2.2) | done locally (2026-11-02) | green against the compose emulator; CI still skips them (no `EE_SERVICEBUS_EMULATOR` there) |
-| **Web Push** (P0-068) | subscribe built | `push_subscriptions` table and `POST /push/subscribe` (P0-068.3, P0-068.4, §9.10); the worker shows pushes and handles taps (P0-068.2.1, §4.1); `/account` turns them on per device (P0-068.2.2, §4.1); the VAPID keys (P0-068.1) and the real-key check (P0-068.2.3) are next; sending is P1-026 (the notifier, P1-026.1, is in) |
+| **Web Push** (P0-068) | subscribe built | `push_subscriptions` table and `POST /push/subscribe` (P0-068.3, P0-068.4, §9.10); the worker shows pushes and handles taps (P0-068.2.1, §4.1); `/account` turns them on per device (P0-068.2.2, §4.1); the VAPID keys (P0-068.1) and the real-key check (P0-068.2.3) are next; sending is P1-026 (notifier, directory, sender and bus handler are in, P1-026.1–.4; the real-key check, P1-026.5, is next) |
 | **Clerk auth** (B2B Orgs = tenants) | started | the signed webhook endpoint provisions tenants from `organization.created` and members from `organizationMembership.created` (§8.5); and keeps each member's profile in step with `user.updated` (P0-036.4–.5); and accepts Clerk session tokens as JWT bearer, with the active organization read from them (P0-035.2–.3, §8.6); and grants `tenant-admin` / `member` only on the session's own club (P0-038.1); `TenantMember` / `TenantAdmin` policies (P0-038.2) |
 | **Email (Resend)** | sender built | `IEmailSender` with a Resend and a logging implementation (P0-053.1, §9.9); the first real send waits for the account (P0-011, P0-055) |
 | **Stripe Billing** | started | signed webhook endpoint (P0-043.1, P0-044, §8.7); tenant Stripe ids (P0-045.1); checkout → `SubscriptionStarted` (P0-043.2); failed payment → past due (P0-043.4); subscription events → suspend / reactivate / end on Free (P0-043.3); price → plan through `Stripe:Prices` (P0-045.2; empty until the dashboard prices, P0-042; a new subscription's plan waits for its first `updated`, see §8.7); checkout UI Phase 2. Tenant *subscription* billing only — **not** member dues |
