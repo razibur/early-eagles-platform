@@ -3,10 +3,10 @@ using Microsoft.Extensions.Logging;
 namespace EarlyEagles.Infrastructure.Messaging;
 
 /// <summary>
-/// Source-generated logging methods for <see cref="PaymentConfirmedHandler"/>.
-/// Own file for StyleCop's one-type-per-file rule (SA1402).
+/// Source-generated logging methods for <see cref="SubscriptionHandler"/> and
+/// its consumers. Own file for StyleCop's one-type-per-file rule (SA1402).
 /// </summary>
-internal static partial class PaymentConfirmedHandlerLog
+internal static partial class SubscriptionHandlerLog
 {
     [LoggerMessage(EventId = 1300, Level = LogLevel.Information, Message = "Listening on {Topic}/{Subscription}")]
     public static partial void Started(ILogger logger, string topic, string subscription);

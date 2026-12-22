@@ -58,6 +58,7 @@ public static class DependencyInjection
         // assembly. Pipeline behavior (P0-024.2) will run them ahead of handler dispatch.
         services.AddValidatorsFromAssembly(applicationAssembly, ServiceLifetime.Scoped);
         services.AddScoped<PaymentConfirmedNotifier>();
+        services.AddScoped<PaymentReportedNotifier>();
 
         // Mapperly mappers are source-generated partial classes; they are registered
         // explicitly when added (no assembly scan needed). Placeholder until the first

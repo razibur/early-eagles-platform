@@ -303,5 +303,6 @@ public static class DependencyInjection
         // through IOptions so tests and handlers see the same topic name.
         services.AddOptions<ServiceBusOptions>().Bind(configuration.GetSection(ServiceBusOptions.SectionName));
         services.AddHostedService<PaymentConfirmedHandler>();
+        services.AddHostedService<PaymentReportedHandler>();
     }
 }

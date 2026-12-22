@@ -19,7 +19,7 @@ public class PaymentConfirmedHandlerTests
     public async Task Published_PaymentConfirmed_Is_Logged_By_The_Handler()
     {
         await using var client = new ServiceBusClient(ServiceBusEmulatorFactAttribute.ConnectionString);
-        var logger = new SignallingLogger();
+        var logger = new SignallingLogger<PaymentConfirmedHandler>();
         await using var services = new ServiceCollection().BuildServiceProvider();
         using var handler = new PaymentConfirmedHandler(client, Options.Create(new ServiceBusOptions()), services.GetRequiredService<IServiceScopeFactory>(), logger);
 
@@ -43,49 +43,6 @@ public class PaymentConfirmedHandlerTests
         finally
         {
             await handler.StopAsync(CancellationToken.None);
-        }
-    }
-
-    private sealed class SignallingLogger : ILogger<PaymentConfirmedHandler>
-    {
-        private readonly List<string> lines = [];
-        private readonly List<(string Needle, TaskCompletionSource<string> Signal)> waiters = [];
-
-        public Task<string> WaitFor(string needle)
-        {
-            var signal = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            lock (lines)
-            {
-                var existing = lines.Find(l => l.Contains(needle, StringComparison.Ordinal));
-                if (existing is not null)
-                {
-                    return Task.FromResult(existing);
-                }
-
-                waiters.Add((needle, signal));
-            }
-
-            return signal.Task;
-        }
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            ArgumentNullException.ThrowIfNull(formatter);
-            var line = formatter(state, exception);
-            lock (lines)
-            {
-                lines.Add(line);
-                foreach (var waiter in waiters.Where(w => line.Contains(w.Needle, StringComparison.Ordinal)).ToList())
-                {
-                    waiters.Remove(waiter);
-                    waiter.Signal.TrySetResult(line);
-                }
-            }
         }
     }
 }
