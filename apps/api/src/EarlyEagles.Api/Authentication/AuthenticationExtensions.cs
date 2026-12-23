@@ -1,3 +1,4 @@
+using EarlyEagles.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,7 @@ public static class AuthenticationExtensions
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddSingleton<IConfigureOptions<JwtBearerOptions>, ClerkJwtBearerOptionsSetup>();
+        services.AddSingleton<IValidateOptions<ClerkOptions>, ClerkTestSigningKey>();
         services.AddScoped<IClaimsTransformation, TenantRoleClaimsTransformation>();
         services.AddAuthorizationBuilder().AddTenantPolicies();
         return services;

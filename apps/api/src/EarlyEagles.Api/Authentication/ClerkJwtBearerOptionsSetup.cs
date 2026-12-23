@@ -1,6 +1,8 @@
 using EarlyEagles.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EarlyEagles.Api.Authentication;
@@ -23,6 +25,9 @@ namespace EarlyEagles.Api.Authentication;
 /// is remapped to the long WS-Federation URIs. A <see cref="TenantRoles.ClaimType"/>
 /// claim in the token itself (a custom session claim) is dropped: that role is
 /// only ever granted by <see cref="TenantRoleClaimsTransformation"/>.</para>
+/// <para>In the Testing environment only, <see cref="ClerkOptions.TestSigningKey"/>
+/// replaces key discovery (P1-029.1); every other check is unchanged.
+/// <see cref="ClerkTestSigningKey"/> stops startup if it is set anywhere else.</para>
 /// </remarks>
 public sealed class ClerkJwtBearerOptionsSetup : IConfigureNamedOptions<JwtBearerOptions>
 {
@@ -32,8 +37,13 @@ public sealed class ClerkJwtBearerOptionsSetup : IConfigureNamedOptions<JwtBeare
     private const string PendingSessionStatus = "pending";
 
     private readonly IOptions<ClerkOptions> clerk;
+    private readonly IHostEnvironment environment;
 
-    public ClerkJwtBearerOptionsSetup(IOptions<ClerkOptions> clerk) => this.clerk = clerk;
+    public ClerkJwtBearerOptionsSetup(IOptions<ClerkOptions> clerk, IHostEnvironment environment)
+    {
+        this.clerk = clerk;
+        this.environment = environment;
+    }
 
     public void Configure(JwtBearerOptions options) => Configure(Options.DefaultName, options);
 
@@ -50,6 +60,7 @@ public sealed class ClerkJwtBearerOptionsSetup : IConfigureNamedOptions<JwtBeare
 
         options.MapInboundClaims = false;
         options.Authority = string.IsNullOrEmpty(issuer) ? null : issuer;
+        UseTestSigningKey(options, issuer, clerk.Value.TestSigningKey);
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidIssuer = issuer,
@@ -104,5 +115,21 @@ public sealed class ClerkJwtBearerOptionsSetup : IConfigureNamedOptions<JwtBeare
                 return Task.CompletedTask;
             },
         };
+    }
+
+    private void UseTestSigningKey(JwtBearerOptions options, string? issuer, string? testSigningKey)
+    {
+        // Checked again here, not only at startup: a key outside Testing is never trusted.
+        if (string.IsNullOrEmpty(issuer)
+            || string.IsNullOrEmpty(testSigningKey)
+            || !ClerkTestSigningKey.IsAllowedIn(environment)
+            || !ClerkTestSigningKey.TryRead(testSigningKey, out var key))
+        {
+            return;
+        }
+
+        var configuration = new OpenIdConnectConfiguration { Issuer = issuer };
+        configuration.SigningKeys.Add(key);
+        options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
     }
 }
