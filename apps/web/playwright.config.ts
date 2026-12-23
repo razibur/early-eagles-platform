@@ -57,6 +57,9 @@ export default defineConfig({
       // /api/* goes to the echo API below instead of a real one (P0-071.5).
       env: {
         EE_AUTH_DISABLED: "1",
+        // The API client sends the token a test puts in localStorage (P1-029.2).
+        // With none there, it sends nothing, as the anonymous client did.
+        EE_TEST_TOKENS: "1",
         EE_API_ORIGIN: `http://127.0.0.1:${ECHO_API_PORT}`,
         EE_API_PROXY_KEY: E2E_PROXY_KEY,
         // A public key with no private half, so "Turn on notifications" can run (P0-068.2.2).

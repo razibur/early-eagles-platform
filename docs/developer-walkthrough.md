@@ -974,6 +974,16 @@ on every call (Clerk caches it and refreshes it before its 60 s expiry) and send
 details, so a page can tell 401 (signed out), 403 (not allowed in this club) and 404 apart. The root
 layout mounts `ClerkApiProvider` when Clerk is on and `AnonymousApiProvider` (no token) otherwise.
 
+**Test token mode (P1-029.2).** `EE_TEST_TOKENS=1` (exactly `1`) beside `EE_AUTH_DISABLED=1` makes
+`authMode()` return `"test-tokens"`, and the layout mounts `TestTokenApiProvider`. It sends whatever
+token is in `localStorage["ee-test-token"]` ([`lib/auth/test-token.ts`](../apps/web/lib/auth/test-token.ts)),
+read on every call; with nothing stored it sends nothing, like the anonymous client. `EE_TEST_TOKENS=1`
+**without** `EE_AUTH_DISABLED=1` throws, so a build with real Clerk sign-in never reads tokens from
+storage. The web app holds no secret in this mode: a token is only accepted by an API started as
+`Testing` with the test's own public key (P1-029.1). The Playwright build turns it on for every spec,
+so the full-stack journey (P1-029.4) can sign in as the member or the admin by setting that key before
+the page loads.
+
 **First page on it (P0-071.3).** [`/account`](../apps/web/app/account/page.tsx) asks `/whoami` and
 `/me` and shows the club, your role in it and your Clerk user id. It's the pattern every Phase 1
 page follows: a client component, `useQuery` with `useApiFetch`, and a message per `ApiError.status`
