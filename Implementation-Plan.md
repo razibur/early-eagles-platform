@@ -1238,6 +1238,22 @@ Only the final check needs real VAPID keys: the message, the database reads, the
 | P1-026.4 (new) | Bus: `payment-reports` subscription + handler | P1-026.2, P1-026.3 | Unit: the handler drives the notifier from a bus message, like `PaymentConfirmedHandler` |
 | P1-026.5 (new) | Real keys: a report reaches an admin's phone | P0-068.1, P1-026.4 | Seen on a device |
 
+### The full-stack journey test (P1-029, split 2026-12-22)
+
+Every web test so far stubs the API, so a journey worth having runs the real API and Postgres. That
+needs session tokens without a Clerk account: the API trusts a key the test makes for itself, only
+in an environment named `Testing`, and the web build gets a test-only way to send the token. The
+web side needs no secret of its own: a token is worthless unless the Testing API trusts its key.
+
+| ID | Task | Depends on | Acceptance |
+|---|---|---|---|
+| P1-029.1 (new) | API: `Clerk:TestSigningKey` (public RSA JWK) replaces key discovery in `Testing` only; startup refused anywhere else | P0-035.2 | Integration: a token signed with the key → 200 on `/me`, another key → 401, issuer/azp/lifetime still checked; unit: Production / Staging / Development refuse to start with it, private / EC / bad keys refused |
+| P1-029.2 (new) | Web: a test token mode (only beside `EE_AUTH_DISABLED=1`) whose API client reads the token the test put in the browser | P0-071.2 | e2e: the token is sent as `Bearer` on `/api/*`; without the mode no token is read |
+| P1-029.3 (new) | API: `--seed-journey` in `Testing`: a club, an admin, a member with fixed Clerk user ids, flags on, a session this week | P1-004.1 | Integration: the seeded admin's token gets `tenant-admin` on `/me`; refused outside Testing |
+| P1-029.4 (new) | Playwright journey config: per-run key pair, Postgres + API (`Testing`) + web started, token minting helper | P1-029.1..3 | A smoke spec: the member's home page shows the seeded session from the real API |
+| P1-029.5 (new) | The journey spec: member RSVPs and reports a payment; admin confirms; the member's dues and year show it | P1-029.4 | Spec green locally |
+| P1-029.6 (new) | CI: the journey on PRs that touch `apps/` | P1-029.5 | Green on a PR |
+
 ## Sequencing notes
 
 - **Backend solution skeleton (P0-020..P0-027) and frontend foundations (P0-064..P0-077) can run in parallel.** They meet at P0-039 (Clerk wiring) and P0-071 (auth fetch client).

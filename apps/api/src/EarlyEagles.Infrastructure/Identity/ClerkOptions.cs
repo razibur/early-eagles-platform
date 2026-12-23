@@ -10,6 +10,9 @@ public sealed class ClerkOptions
 {
     public const string SectionName = "Clerk";
 
+    /// <summary>The only environment in which <see cref="TestSigningKey"/> may be set.</summary>
+    public const string TestingEnvironment = "Testing";
+
     /// <summary>
     /// The endpoint's signing secret from the Clerk dashboard (Webhooks →
     /// endpoint → Signing Secret), <c>whsec_…</c>. Unset means the webhook
@@ -34,6 +37,15 @@ public sealed class ClerkOptions
     /// token is refused once <see cref="Issuer"/> is set.
     /// </summary>
     public IList<string> AuthorizedParties { get; } = [];
+
+    /// <summary>
+    /// An RSA public key as a JWK (JSON), trusted in place of the keys
+    /// discovered from <see cref="Issuer"/>. For the full-stack journey test
+    /// (P1-029) only, which signs its own session tokens: the API refuses to
+    /// start with it outside the <see cref="TestingEnvironment"/> environment,
+    /// without an issuer, or when it holds a private key.
+    /// </summary>
+    public string? TestSigningKey { get; set; }
 
     /// <summary>True when <paramref name="issuer"/> is an absolute https URL with no path, query or trailing slash.</summary>
     public static bool IsValidIssuer(string issuer) =>

@@ -1456,6 +1456,19 @@ and `[Authorize]` endpoints answer 401. Issuer not `https://host` (path, trailin
 an `AuthorizedParties` entry that isn't a bare origin → the host **fails at startup**. An issuer
 set with no authorized parties refuses every token that carries `azp`.
 
+**The journey test's own key (P1-029.1).** `Clerk:TestSigningKey` (`Clerk__TestSigningKey`) holds
+an RSA **public** key as a JWK (`{"kty":"RSA","kid":…,"n":…,"e":…}`). When set, the bearer setup
+trusts it in place of the keys it would discover from the issuer, so the full-stack Playwright
+journey can sign its own session tokens with no Clerk account. Everything else is unchanged: the
+issuer string must still match `iss` (it is never fetched), and lifetime, `azp` and pending-session
+checks still apply. [`ClerkTestSigningKey`](../apps/api/src/EarlyEagles.Api/Authentication/ClerkTestSigningKey.cs)
+**stops startup** if the key is set in any environment but `Testing` (`ASPNETCORE_ENVIRONMENT=Testing`,
+exact name; not even Development), without `Clerk:Issuer`, or as anything but a public RSA key (a
+private part `d`/`p`/`q`, an EC or `oct` key, or bad JSON). The bearer setup checks the environment
+again and ignores the key outside `Testing`, so it never relies on startup validation alone. The
+journey generates a fresh key pair for each run, so no private key is ever written to the repo
+(gitleaks would rightly flag it).
+
 `GET /me` ([`MeEndpoints`](../apps/api/src/EarlyEagles.Api/Authentication/MeEndpoints.cs)) is the
 first endpoint that requires a user: it echoes `{ userId, sessionId, organization }`, 401 without a
 valid token.
@@ -3680,6 +3693,7 @@ A quick index of the traps documented above, for when you hit the symptom:
 | A new page answers 404 in `next dev`, though its `app/<route>/page.tsx` exists | a long-running dev server (here, two days old) missed the new route folder on Windows | restart `next dev`; check `.next/dev/server/app/` lists the route |
 | Swagger UI's *Authorize* token isn't sent / generated client omits the token | the operation has no `security` requirement | it comes from `BearerSecurityRequirementOperationTransformer`; guard the endpoint with `RequireAuthorization` (§7) |
 | Role from a v2 session token is `admin`, webhook role is `org:admin` | v2's compact `o.rol` omits the prefix | read it through `ClerkActiveOrganization.From`, which restores it (§8.6) |
+| API won't start: `Clerk:TestSigningKey is for the journey test only` | the journey test's key reached a host that isn't `ASPNETCORE_ENVIRONMENT=Testing` (P1-029.1) | remove the setting; it belongs only to the journey run |
 | Every Clerk session token → 401 though the signature is right | `Clerk:AuthorizedParties` missing the web origin the token's `azp` names (e.g. `http://localhost:3000`) | add the exact origin, no trailing slash (§8.6) |
 | Resend → 403 with error 1010 though the API key is right | the request has no `User-Agent` header | send one; the typed client registration adds `EarlyEagles/<version>` (§9.9) |
 | Every Stripe webhook → 400 "Unsupported Stripe API version" | the dashboard endpoint sends another API release train than Stripe.net pins | set the endpoint's API version to the one in the error, or upgrade Stripe.net (§8.7) |
