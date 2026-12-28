@@ -1033,6 +1033,12 @@ plays one Sunday loop as serial steps on the seeded club:
 Each step reads what the one before wrote, and a failure stops the rest. To add a step, put it in
 order in that file. Never stub a route there: the point is the real API.
 
+**In CI (P1-029.6).** The `journey` job in `web.yml` runs the same command on every PR and push to
+`main`. To reproduce its setup locally, start a throwaway Postgres
+(`docker run -d --rm -p 55433:5432 -e POSTGRES_PASSWORD=postgres postgres:17`) and set
+`EE_JOURNEY_POSTGRES=Host=localhost;Port=55433;Database=earlyeagles_journey;Username=postgres;Password=postgres`
+and `CI=true`. The compose stack is then left alone.
+
 ⚠ **Gotcha — wait for the write before you reload.** The app shows an answer before the API has it
 (optimistic updates), so `page.reload()` right after a click can cancel the request. The test then
 "loses" a change the app never sent. Wait for the call first:
@@ -3473,7 +3479,7 @@ path-filtered required check never reports on PRs outside its filter and blocks 
 | Workflow | Jobs | What runs |
 |---|---|---|
 | [`backend.yml`](../.github/workflows/backend.yml) (P0-078.1, P0-079) | `build + unit tests` · `integration tests (tenant-isolation gate)` | Release build with warnings-as-errors and the Unit project, then the Integration project against Testcontainers Postgres (Docker is preinstalled on `ubuntu-latest`). The Service Bus emulator tests skip because `EE_SERVICEBUS_EMULATOR` isn't set. |
-| [`web.yml`](../.github/workflows/web.yml) (P0-078.2) | `lint + build` · `browser tests (Playwright)` | `npm ci` at the root (one lockfile for every workspace), `npm run lint`, `npm run build`, then `npm run test:e2e` on the runner's Google Chrome plus a downloaded WebKit for the iphone project (P0-070.5), with the HTML report uploaded as an artifact for 14 days |
+| [`web.yml`](../.github/workflows/web.yml) (P0-078.2, P1-029.6) | `lint + build` · `browser tests (Playwright)` · `journey (web + API + Postgres)` | `npm ci` at the root (one lockfile for every workspace), `npm run lint`, `npm run build`, then `npm run test:e2e` on the runner's Google Chrome plus a downloaded WebKit for the iphone project (P0-070.5), with the HTML report uploaded as an artifact for 14 days. The journey job runs `npm --workspace web run test:journey` with the .NET SDK and a `postgres:17` service container, passed in as `EE_JOURNEY_POSTGRES`. It needs no secrets: the sign-in key pair is made fresh for each run. It uploads `playwright-report-journey` |
 | [`security.yml`](../.github/workflows/security.yml) (P0-081, P0-082) | `secrets (gitleaks)` · `sast (semgrep)` | gitleaks over the full git history, and Semgrep CE's `p/default` rules over C#, TypeScript, Dockerfiles and workflows. Also runs weekly. Any finding fails the job. See below. |
 
 Validate workflow files locally before pushing; the image bundles shellcheck for the `run:` steps:
