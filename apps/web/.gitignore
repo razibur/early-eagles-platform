@@ -42,3 +42,7 @@ next-env.d.ts
 
 # Playwright: saved browser state (e2e/returning-visitor.setup.ts)
 /e2e/.state/
+
+# Playwright: the full-stack journey's output (playwright.journey.config.ts)
+/playwright-report-journey/
+/test-results-journey/

@@ -1006,6 +1006,27 @@ is a `tenant-admin` there. Once the club exists the seed adds nothing. It refuse
 but `Testing`. [`appsettings.Testing.json`](../apps/api/src/EarlyEagles.Api/appsettings.Testing.json)
 turns the `sessions` flag on.
 
+Since P1-029.4 the command first **drops and re-migrates** the database, so each journey run starts
+from the same rows. That step also refuses any database whose name doesn't contain `journey`, so a
+connection string pointing at your dev club (`earlyeagles`) stops it before anything is dropped.
+
+**Running the journey (P1-029.4).** `npm --workspace web run test:journey` runs
+[`playwright.journey.config.ts`](../apps/web/playwright.journey.config.ts): the web app, the real API
+and Postgres, nothing stubbed. It needs Docker and the .NET SDK.
+[`journey/start-api.mjs`](../apps/web/journey/start-api.mjs) starts the compose Postgres (or uses
+`EE_JOURNEY_POSTGRES`), builds the API, runs `--seed-journey` against `earlyeagles_journey`, then
+serves the API in `Testing` on :3301. The web build runs on :3300 in test token mode. Each run makes
+a fresh RSA key pair and proxy key in memory
+([`journey-settings.ts`](../apps/web/journey/fixtures/journey-settings.ts)), so no key ever sits in
+the repo. The API gets the public half in `Clerk__TestSigningKey`, and the specs sign Clerk-shaped
+tokens with the private half ([`tokens.ts`](../apps/web/journey/fixtures/tokens.ts); `signInAs(page,
+"member" | "admin")`). Specs browse `http://journey.localhost:3300`, one worker, in order.
+
+⚠ **Gotcha — Playwright's `request` can't reach `journey.localhost` on Windows.** Chrome resolves
+every `*.localhost` to this machine. Node's resolver doesn't, so `request.get(...)` fails with
+`ENOTFOUND`. Call the API from the page instead (`page.evaluate(() => fetch("/api/..."))`), as
+`journey/smoke.spec.ts` does.
+
 ⚠ **Gotcha — `dotnet run` ignores `ASPNETCORE_ENVIRONMENT`.** The `Properties/launchSettings.json`
 profile sets `Development` and wins over the shell's variable. Pass `--no-launch-profile` whenever the
 environment matters (`Testing` for the journey).
@@ -3720,6 +3741,8 @@ A quick index of the traps documented above, for when you hit the symptom:
 | Swagger UI's *Authorize* token isn't sent / generated client omits the token | the operation has no `security` requirement | it comes from `BearerSecurityRequirementOperationTransformer`; guard the endpoint with `RequireAuthorization` (§7) |
 | Role from a v2 session token is `admin`, webhook role is `org:admin` | v2's compact `o.rol` omits the prefix | read it through `ClerkActiveOrganization.From`, which restores it (§8.6) |
 | `--seed-journey` says it runs in Testing only, though `ASPNETCORE_ENVIRONMENT=Testing` is set | `dotnet run` applied `launchSettings.json`, whose profile sets `Development` | add `--no-launch-profile` (§8) |
+| `--seed-journey` says it drops only a database whose name contains 'journey' | the connection string points at another database, e.g. your dev `earlyeagles` (P1-029.4) | point it at `earlyeagles_journey`; the journey's database is dropped on every run |
+| journey spec: `getaddrinfo ENOTFOUND journey.localhost` | Playwright's `request` client uses Node's resolver, which doesn't map `*.localhost` on Windows | call `/api/*` from the page with `fetch` (§8) |
 | API won't start: `Clerk:TestSigningKey is for the journey test only` | the journey test's key reached a host that isn't `ASPNETCORE_ENVIRONMENT=Testing` (P1-029.1) | remove the setting; it belongs only to the journey run |
 | Every Clerk session token → 401 though the signature is right | `Clerk:AuthorizedParties` missing the web origin the token's `azp` names (e.g. `http://localhost:3000`) | add the exact origin, no trailing slash (§8.6) |
 | Resend → 403 with error 1010 though the API key is right | the request has no `User-Agent` header | send one; the typed client registration adds `EarlyEagles/<version>` (§9.9) |
