@@ -57,14 +57,36 @@ public sealed class JourneySeeder
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
     }
 
-    public async Task SeedAsync(CancellationToken cancellationToken)
+    /// <summary>True when <paramref name="databaseName"/> names a journey database, the only kind <see cref="RecreateDatabaseAsync"/> drops.</summary>
+    public static bool IsJourneyDatabase(string? databaseName) =>
+        databaseName is not null && databaseName.Contains(TenantSlug, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Drops the database and builds it again from the migrations, so every
+    /// journey run starts from the same rows (P1-029.4). Refused outside
+    /// <see cref="ClerkOptions.TestingEnvironment"/>, and for any database
+    /// whose name doesn't contain "journey", so a mistyped connection string
+    /// can't wipe a developer's club.
+    /// </summary>
+    public async Task RecreateDatabaseAsync(CancellationToken cancellationToken)
     {
-        if (!environment.IsEnvironment(ClerkOptions.TestingEnvironment))
+        EnsureTesting();
+        var tenantContext = new TenantContext();
+        await using var context = new ApplicationDbContext(options, tenantContext);
+        var databaseName = context.Database.GetDbConnection().Database;
+        if (!IsJourneyDatabase(databaseName))
         {
             throw new InvalidOperationException(
-                $"The journey seed runs in the '{ClerkOptions.TestingEnvironment}' environment only, not '{environment.EnvironmentName}'.");
+                $"The journey drops only a database whose name contains '{TenantSlug}', not '{databaseName}'.");
         }
 
+        await context.Database.EnsureDeletedAsync(cancellationToken).ConfigureAwait(false);
+        await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SeedAsync(CancellationToken cancellationToken)
+    {
+        EnsureTesting();
         var tenantContext = new TenantContext();
         tenantContext.Initialize(TenantId, TenantSlug);
         await using var context = new ApplicationDbContext(options, tenantContext);
@@ -93,5 +115,14 @@ public sealed class JourneySeeder
         context.Rsvps.Add(Rsvp.Create(Guid.CreateVersion7(), TenantId, played.Id, MemberClerkUserId, RsvpResponse.Yes, now));
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private void EnsureTesting()
+    {
+        if (!environment.IsEnvironment(ClerkOptions.TestingEnvironment))
+        {
+            throw new InvalidOperationException(
+                $"The journey seed runs in the '{ClerkOptions.TestingEnvironment}' environment only, not '{environment.EnvironmentName}'.");
+        }
     }
 }

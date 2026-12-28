@@ -74,13 +74,16 @@ if (args.Contains("--seed"))
     return;
 }
 
-// `dotnet run -- --seed-journey` fills a fresh database with the club the
-// full-stack journey test plays in (P1-029.3), then exits. The seeder itself
-// refuses any environment but Testing.
+// `dotnet run -- --seed-journey` rebuilds the journey database from the
+// migrations (P1-029.4) and fills it with the club the full-stack journey test
+// plays in (P1-029.3), then exits. The seeder itself refuses any environment
+// but Testing, and any database whose name lacks "journey".
 if (args.Contains("--seed-journey"))
 {
     await using var journeyScope = app.Services.CreateAsyncScope();
-    await journeyScope.ServiceProvider.GetRequiredService<JourneySeeder>().SeedAsync(CancellationToken.None);
+    var journeySeeder = journeyScope.ServiceProvider.GetRequiredService<JourneySeeder>();
+    await journeySeeder.RecreateDatabaseAsync(CancellationToken.None);
+    await journeySeeder.SeedAsync(CancellationToken.None);
     return;
 }
 

@@ -23,6 +23,8 @@ namespace EarlyEagles.Tests.Integration.Development;
 // admin and the member a member by their tokens alone, the member owes for
 // last Sunday, and next Sunday is open. Tokens are signed with the journey's
 // own key (P1-029.1), as the Playwright journey will.
+// P1-029.4 — `--seed-journey` first drops and migrates the journey database;
+// it refuses any database not named for the journey.
 [Collection(PostgresCollectionDefinition.Name)]
 public sealed class JourneySeederTests
 {
@@ -94,6 +96,42 @@ public sealed class JourneySeederTests
         Assert.Equal(JourneySeeder.Venue, owed.Venue);
         Assert.Null(owed.Payment);
         Assert.Equal(Session.DefaultFeeCents, dues.TotalCents);
+    }
+
+    [Fact]
+    public async Task Recreating_Wipes_The_Journey_Database_And_Applies_Every_Migration()
+    {
+        // A database of its own on the container, so the shared one is untouched.
+        var connectionString = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { Database = "recreate_journey" }.ConnectionString;
+        using var factory = new JourneyFactory(connectionString);
+
+        await RunAsync(factory, seeder => seeder.RecreateDatabaseAsync(CancellationToken.None));
+        await RunAsync(factory, seeder => seeder.SeedAsync(CancellationToken.None));
+        await RunAsync(factory, seeder => seeder.RecreateDatabaseAsync(CancellationToken.None));
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<EarlyEagles.Infrastructure.Persistence.ApplicationDbContext>();
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        Assert.False(await db.Tenants.IgnoreQueryFilters().AnyAsync());
+        Assert.False(await db.Sessions.IgnoreQueryFilters().AnyAsync());
+    }
+
+    [Fact]
+    public async Task Recreating_Refuses_The_Shared_Database()
+    {
+        // The fixture's database is not named for the journey.
+        using var factory = new JourneyFactory(fixture.ConnectionString);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(factory, seeder => seeder.RecreateDatabaseAsync(CancellationToken.None)));
+
+        await using var db = fixture.CreateContext(PostgresFixture.AlphaTenantId, PostgresFixture.AlphaSlug);
+        Assert.True(await db.TenantMembers.AnyAsync());
+    }
+
+    private static async Task RunAsync(WebApplicationFactory<Program> factory, Func<JourneySeeder, Task> action)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await action(scope.ServiceProvider.GetRequiredService<JourneySeeder>());
     }
 
     private static string Token(string userId, string clerkRole) =>
