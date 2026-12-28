@@ -87,6 +87,19 @@ internal static class ClerkTestTokens
         });
     }
 
+    /// <summary><paramref name="key"/>'s public half as a JWK, the shape <c>Clerk:TestSigningKey</c> takes (P1-029.1).</summary>
+    public static string PublicJwk(RsaSecurityKey key)
+    {
+        var parameters = key.Rsa.ExportParameters(includePrivateParameters: false);
+        return System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["kty"] = "RSA",
+            ["kid"] = key.KeyId!,
+            ["n"] = Base64UrlEncoder.Encode(parameters.Modulus),
+            ["e"] = Base64UrlEncoder.Encode(parameters.Exponent),
+        });
+    }
+
     public static HttpRequestMessage Get(string route, string token)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, route);

@@ -127,6 +127,7 @@ public static class DependencyInjection
         services.AddScoped<IAnnouncementReader, EfAnnouncementReader>();
         services.AddScoped<IMemberDirectory, EfMemberDirectory>();
         services.AddScoped<DevelopmentSeeder>();
+        services.AddScoped<JourneySeeder>();
 
         // Unit of work (P0-024.3) backing TransactionBehavior. Scoped so it
         // shares the request's ApplicationDbContext — the transaction it opens
