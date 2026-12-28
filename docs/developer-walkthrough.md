@@ -1022,6 +1022,22 @@ the repo. The API gets the public half in `Clerk__TestSigningKey`, and the specs
 tokens with the private half ([`tokens.ts`](../apps/web/journey/fixtures/tokens.ts); `signInAs(page,
 "member" | "admin")`). Specs browse `http://journey.localhost:3300`, one worker, in order.
 
+**The journey itself (P1-029.5).** [`journey/journey.spec.ts`](../apps/web/journey/journey.spec.ts)
+plays one Sunday loop as serial steps on the seeded club:
+1. The member starts owing $15 for last Sunday, with Played 1 and Paid 0.
+2. They say "I'm in" for next Sunday, and it is still there after a reload.
+3. They report a Zelle payment.
+4. The admin confirms it on the club desk.
+5. The member is all square, and their year shows Paid 1.
+
+Each step reads what the one before wrote, and a failure stops the rest. To add a step, put it in
+order in that file. Never stub a route there: the point is the real API.
+
+⚠ **Gotcha — wait for the write before you reload.** The app shows an answer before the API has it
+(optimistic updates), so `page.reload()` right after a click can cancel the request. The test then
+"loses" a change the app never sent. Wait for the call first:
+`page.waitForResponse(r => r.request().method() === "PUT" && …)`, and assert it was `ok()`.
+
 ⚠ **Gotcha — Playwright's `request` can't reach `journey.localhost` on Windows.** Chrome resolves
 every `*.localhost` to this machine. Node's resolver doesn't, so `request.get(...)` fails with
 `ENOTFOUND`. Call the API from the page instead (`page.evaluate(() => fetch("/api/..."))`), as
@@ -3743,6 +3759,7 @@ A quick index of the traps documented above, for when you hit the symptom:
 | `--seed-journey` says it runs in Testing only, though `ASPNETCORE_ENVIRONMENT=Testing` is set | `dotnet run` applied `launchSettings.json`, whose profile sets `Development` | add `--no-launch-profile` (§8) |
 | `--seed-journey` says it drops only a database whose name contains 'journey' | the connection string points at another database, e.g. your dev `earlyeagles` (P1-029.4) | point it at `earlyeagles_journey`; the journey's database is dropped on every run |
 | journey spec: `getaddrinfo ENOTFOUND journey.localhost` | Playwright's `request` client uses Node's resolver, which doesn't map `*.localhost` on Windows | call `/api/*` from the page with `fetch` (§8) |
+| journey spec: an answer shown after the click is gone after `reload()` | the reload cancelled the in-flight PUT; the page had only updated optimistically (P1-029.5) | `await page.waitForResponse(...)` for the write, and check `ok()`, before reloading (§8) |
 | API won't start: `Clerk:TestSigningKey is for the journey test only` | the journey test's key reached a host that isn't `ASPNETCORE_ENVIRONMENT=Testing` (P1-029.1) | remove the setting; it belongs only to the journey run |
 | Every Clerk session token → 401 though the signature is right | `Clerk:AuthorizedParties` missing the web origin the token's `azp` names (e.g. `http://localhost:3000`) | add the exact origin, no trailing slash (§8.6) |
 | Resend → 403 with error 1010 though the API key is right | the request has no `User-Agent` header | send one; the typed client registration adds `EarlyEagles/<version>` (§9.9) |
