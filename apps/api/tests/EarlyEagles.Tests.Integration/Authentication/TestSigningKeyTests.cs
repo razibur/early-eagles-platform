@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text.Json;
 using EarlyEagles.Api.Authentication;
 using EarlyEagles.Infrastructure.Identity;
 using Microsoft.AspNetCore.Hosting;
@@ -77,18 +75,6 @@ public sealed class TestSigningKeyTests
         return factory.CreateClient().SendAsync(request);
     }
 
-    private static string PublicJwk(RsaSecurityKey key)
-    {
-        var parameters = key.Rsa.ExportParameters(includePrivateParameters: false);
-        return JsonSerializer.Serialize(new Dictionary<string, string>
-        {
-            ["kty"] = "RSA",
-            ["kid"] = key.KeyId,
-            ["n"] = Base64UrlEncoder.Encode(parameters.Modulus),
-            ["e"] = Base64UrlEncoder.Encode(parameters.Exponent),
-        });
-    }
-
     private sealed class TestingFactory : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -96,7 +82,7 @@ public sealed class TestSigningKeyTests
             builder.UseEnvironment(ClerkOptions.TestingEnvironment);
             builder.UseSetting("Clerk:Issuer", Issuer);
             builder.UseSetting("Clerk:AuthorizedParties:0", Origin);
-            builder.UseSetting("Clerk:TestSigningKey", PublicJwk(JourneyKey));
+            builder.UseSetting("Clerk:TestSigningKey", ClerkTestTokens.PublicJwk(JourneyKey));
         }
     }
 }

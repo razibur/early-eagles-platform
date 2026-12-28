@@ -994,6 +994,22 @@ from `localhost:3002`, so Clerk asks again) and open `/account`. The API must al
 `dotnet user-secrets set "Clerk:AuthorizedParties:2" "http://early-eagles.localhost:3002" --project
 apps/api/src/EarlyEagles.Api`, then restart the API (allowed origins are read at startup).
 
+**The journey's club (P1-029.3).** `dotnet run --no-launch-profile --project src/EarlyEagles.Api --
+--seed-journey` with `ASPNETCORE_ENVIRONMENT=Testing` fills a **fresh** database for the full-stack
+journey, then exits. [`JourneySeeder`](../apps/api/src/EarlyEagles.Infrastructure/Development/JourneySeeder.cs)
+adds `journey` ("Journey Club") linked to the made-up organization `org_journey`, an admin
+`user_journey_admin` and a member `user_journey_member` (both `@example.com`), last Sunday's session
+with the member's yes (played, so owed) and next Sunday's with no answers, both 07:00 at "Journey
+Hall" for the default fee. "Today" is the club's (New York) date, as the API's dues and week rules
+use. Roles come from the token, as always: a token carrying `o: { id: "org_journey", rol: "admin" }`
+is a `tenant-admin` there. Once the club exists the seed adds nothing. It refuses any environment
+but `Testing`. [`appsettings.Testing.json`](../apps/api/src/EarlyEagles.Api/appsettings.Testing.json)
+turns the `sessions` flag on.
+
+⚠ **Gotcha — `dotnet run` ignores `ASPNETCORE_ENVIRONMENT`.** The `Properties/launchSettings.json`
+profile sets `Development` and wins over the shell's variable. Pass `--no-launch-profile` whenever the
+environment matters (`Testing` for the journey).
+
 ⚠ **Gotcha — a seeded club has no Clerk organization.** `--seed` creates `early-eagles` without a
 `ClerkOrganizationId`, so `/me` gives everyone `tenantRole: null` there ("Not a member of this club
 yet"). Roles appear once the club is linked to a Clerk organization through the webhook (P0-036).
@@ -3703,6 +3719,7 @@ A quick index of the traps documented above, for when you hit the symptom:
 | A new page answers 404 in `next dev`, though its `app/<route>/page.tsx` exists | a long-running dev server (here, two days old) missed the new route folder on Windows | restart `next dev`; check `.next/dev/server/app/` lists the route |
 | Swagger UI's *Authorize* token isn't sent / generated client omits the token | the operation has no `security` requirement | it comes from `BearerSecurityRequirementOperationTransformer`; guard the endpoint with `RequireAuthorization` (§7) |
 | Role from a v2 session token is `admin`, webhook role is `org:admin` | v2's compact `o.rol` omits the prefix | read it through `ClerkActiveOrganization.From`, which restores it (§8.6) |
+| `--seed-journey` says it runs in Testing only, though `ASPNETCORE_ENVIRONMENT=Testing` is set | `dotnet run` applied `launchSettings.json`, whose profile sets `Development` | add `--no-launch-profile` (§8) |
 | API won't start: `Clerk:TestSigningKey is for the journey test only` | the journey test's key reached a host that isn't `ASPNETCORE_ENVIRONMENT=Testing` (P1-029.1) | remove the setting; it belongs only to the journey run |
 | Every Clerk session token → 401 though the signature is right | `Clerk:AuthorizedParties` missing the web origin the token's `azp` names (e.g. `http://localhost:3000`) | add the exact origin, no trailing slash (§8.6) |
 | Resend → 403 with error 1010 though the API key is right | the request has no `User-Agent` header | send one; the typed client registration adds `EarlyEagles/<version>` (§9.9) |

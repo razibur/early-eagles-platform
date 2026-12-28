@@ -74,6 +74,16 @@ if (args.Contains("--seed"))
     return;
 }
 
+// `dotnet run -- --seed-journey` fills a fresh database with the club the
+// full-stack journey test plays in (P1-029.3), then exits. The seeder itself
+// refuses any environment but Testing.
+if (args.Contains("--seed-journey"))
+{
+    await using var journeyScope = app.Services.CreateAsyncScope();
+    await journeyScope.ServiceProvider.GetRequiredService<JourneySeeder>().SeedAsync(CancellationToken.None);
+    return;
+}
+
 // UseExceptionHandler is registered first so it can catch exceptions from any
 // later middleware. With no path argument it picks up the IExceptionHandler
 // instances registered via AddExceptionHandler<T>.
