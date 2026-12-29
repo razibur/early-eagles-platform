@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -15,8 +16,12 @@ namespace EarlyEagles.Api.Tenancy;
 /// <see cref="TenantResolutionMiddleware"/> (next in the pipeline) finds
 /// <c>alpha</c>. Without the key, or with a wrong one, the forwarded host is
 /// ignored and the request goes on with its own <c>Host</c>.
-/// <para>The key header is removed from every request, so nothing downstream
-/// (logs, traces, handlers) ever sees it.</para>
+/// <para>With the key, a valid <see cref="TrustedProxyOptions.ClientAddressHeader"/>
+/// also becomes <c>Connection.RemoteIpAddress</c> (P2-010.6), so the rate
+/// limiter and logs see the visitor, not the web app. Without the key that
+/// header is ignored, as anyone can send it.</para>
+/// <para>The key header and the client address header are removed from every
+/// request, so nothing downstream (logs, traces, handlers) ever sees them.</para>
 /// </summary>
 public sealed partial class ForwardedTenantHostMiddleware : IMiddleware
 {
@@ -61,6 +66,16 @@ public sealed partial class ForwardedTenantHostMiddleware : IMiddleware
         return true;
     }
 
+    /// <summary>Exactly one IPv4 or IPv6 address, as the web app forwards it. A list or anything else is refused.</summary>
+    public static bool TryParseClientAddress(Microsoft.Extensions.Primitives.StringValues values, out IPAddress? address)
+    {
+        address = null;
+        return values.Count == 1
+            && values[0] is { Length: > 0 and <= 45 } value
+            && !value.Contains(',', StringComparison.Ordinal)
+            && IPAddress.TryParse(value, out address);
+    }
+
     public Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -68,7 +83,9 @@ public sealed partial class ForwardedTenantHostMiddleware : IMiddleware
 
         var request = context.Request;
         var supplied = request.Headers[TrustedProxyOptions.KeyHeader];
+        var clientAddress = request.Headers[TrustedProxyOptions.ClientAddressHeader];
         request.Headers.Remove(TrustedProxyOptions.KeyHeader);
+        request.Headers.Remove(TrustedProxyOptions.ClientAddressHeader);
 
         if (supplied.Count > 0)
         {
@@ -76,13 +93,21 @@ public sealed partial class ForwardedTenantHostMiddleware : IMiddleware
             {
                 LogKeyRejected(logger);
             }
-            else if (TryParseForwardedHost(request.Headers[TrustedProxyOptions.ForwardedHostHeader], out var host))
-            {
-                request.Host = host;
-            }
             else
             {
-                LogForwardedHostRejected(logger);
+                if (TryParseForwardedHost(request.Headers[TrustedProxyOptions.ForwardedHostHeader], out var host))
+                {
+                    request.Host = host;
+                }
+                else
+                {
+                    LogForwardedHostRejected(logger);
+                }
+
+                if (TryParseClientAddress(clientAddress, out var address))
+                {
+                    context.Connection.RemoteIpAddress = address;
+                }
             }
         }
 

@@ -8,6 +8,7 @@ using EarlyEagles.Api.Notifications;
 using EarlyEagles.Api.Observability;
 using EarlyEagles.Api.OpenApi;
 using EarlyEagles.Api.Payments;
+using EarlyEagles.Api.RateLimiting;
 using EarlyEagles.Api.Sessions;
 using EarlyEagles.Api.Tenancy;
 using EarlyEagles.Api.Webhooks;
@@ -44,6 +45,9 @@ builder.Services.AddOptions<TrustedProxyOptions>()
         $"{TrustedProxyOptions.SectionName}:{nameof(TrustedProxyOptions.Key)} must be at least {TrustedProxyOptions.MinimumKeyLength} characters with no whitespace.")
     .ValidateOnStart();
 builder.Services.AddTransient<ForwardedTenantHostMiddleware>();
+
+// Per-visitor limits on the anonymous endpoints (P2-010.6).
+builder.Services.AddEarlyEaglesRateLimiting(builder.Configuration);
 builder.Services.AddTransient<TelemetryEnrichmentMiddleware>();
 builder.Services.AddScoped<ClerkWebhookDispatcher>();
 builder.Services.AddScoped<StripeWebhookDispatcher>();
@@ -123,6 +127,10 @@ app.UseMiddleware<TenantResolutionMiddleware>();
 // the span and log scope with the user's id.
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After the forwarded-request middleware, which sets the visitor's address the
+// limiter partitions by (P2-010.6).
+app.UseRateLimiter();
 
 // Tag the request's trace span with tenant and user ids (P0-089.2).
 app.UseMiddleware<TelemetryEnrichmentMiddleware>();

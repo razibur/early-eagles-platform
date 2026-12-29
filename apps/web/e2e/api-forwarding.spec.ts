@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { apiForwarding, apiTarget, forwardedHeaders, isApiPath } from "../lib/api/forwarding"
+import { apiForwarding, apiTarget, clientAddress, forwardedHeaders, isApiPath } from "../lib/api/forwarding"
 import { E2E_PROXY_KEY } from "./fixtures/echo-api-settings"
 
 // P0-071.5 / ADR-0016 — the browser calls /api/* on its own address and the
@@ -51,6 +51,16 @@ test.describe("/api forwarding", () => {
     expect(echo.headers["x-forwarded-host"]).toBe("early-eagles.localhost:3200")
   })
 
+  test("passes the visitor's address on, and the browser can't send its own copy (P2-010.6)", async ({ request }) => {
+    const response = await request.get("/api/whoami", {
+      headers: { Host: "early-eagles.localhost:3200", "X-EE-Client-IP": "6.6.6.6" },
+    })
+
+    const echo = (await response.json()) as Echo
+    // next start fills X-Forwarded-For from the socket: this machine.
+    expect(echo.headers["x-ee-client-ip"]).toMatch(/^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/)
+  })
+
   test("/api itself maps to the API root; /apiary is a page, not the API", async ({ request }) => {
     const root = (await (await request.get("/api")).json()) as Echo
     expect(root.path).toBe("/")
@@ -94,5 +104,21 @@ test.describe("forwarding helpers", () => {
     expect(out.get("authorization")).toBe("Bearer t")
     expect(out.get("x-ee-proxy-key")).toBe("real-key")
     expect(out.get("x-forwarded-host")).toBe("alpha.earlyeagles.club")
+  })
+
+  test("the visitor's address is X-Forwarded-For's first entry, when it looks like one", () => {
+    const from = (xff?: string) => clientAddress(new Headers(xff === undefined ? {} : { "x-forwarded-for": xff }))
+    expect(from("203.0.113.5")).toBe("203.0.113.5")
+    expect(from(" 203.0.113.5 , 10.0.0.1")).toBe("203.0.113.5")
+    expect(from("2001:db8::1")).toBe("2001:db8::1")
+    expect(from(undefined)).toBeNull()
+    expect(from("")).toBeNull()
+    expect(from("evil.example.com")).toBeNull()
+    expect(from("<script>")).toBeNull()
+
+    const out = forwardedHeaders(new Headers({ "x-ee-client-ip": "6.6.6.6" }), "alpha.earlyeagles.club", "k")
+    expect(out.get("x-ee-client-ip")).toBeNull()
+    const kept = forwardedHeaders(new Headers({ "x-ee-client-ip": "6.6.6.6", "x-forwarded-for": "203.0.113.5" }), "a.earlyeagles.club", "k")
+    expect(kept.get("x-ee-client-ip")).toBe("203.0.113.5")
   })
 })

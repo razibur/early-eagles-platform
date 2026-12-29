@@ -922,13 +922,28 @@ configured, the forwarded host is ignored. Only one DNS name, optionally with a 
 no lists, no IP literals. The key header is removed from every request (logs and handlers never see
 it). Log events: **1700** key missing/wrong, **1701** key right but no valid forwarded host.
 
+**The visitor's address (P2-010.6).** The web app also sends `X-EE-Client-IP`, the first entry of
+`X-Forwarded-For`. With the right key, the middleware makes it `Connection.RemoteIpAddress`, so
+rate limits and logs see the visitor instead of the web app. A list or anything but one IP is refused.
+Without the key it's ignored, and it's removed from every request either way. On Vercel the first
+`X-Forwarded-For` entry is written by Vercel, so it's the real visitor. Under a bare `next start`,
+Next keeps whatever `X-Forwarded-For` the client sent, so behind anything but Vercel the limit is
+per *claimed* address.
+
+**Rate limits (P2-010.6).** [`RateLimitingExtensions`](../apps/api/src/EarlyEagles.Api/RateLimiting/RateLimitingExtensions.cs)
+uses ASP.NET Core's rate limiter (`UseRateLimiter` after authorization, after the forwarded-request
+middleware). Policy `slug-check` on `GET /slugs/{slug}` is a fixed window per visitor address. Over
+the limit: **429** problem JSON with `Retry-After`.
+
 | Setting | Where |
 |---|---|
 | `TrustedProxy:Key` (`TrustedProxy__Key`) | A random string, at least 32 characters, no whitespace; the same value goes to the web app. Locally: `dotnet user-secrets set "TrustedProxy:Key" "<key>" --project apps/api/src/EarlyEagles.Api`. In Azure: Key Vault. A malformed key stops the API at startup |
+| `RateLimits:SlugCheckPermitLimit` / `RateLimits:SlugCheckWindowSeconds` | Subdomain checks per visitor per window; default 30 per 60 s. Both must be positive, or the API stops at startup |
 
-⚠ **Gotcha — don't host the API at `api.earlyeagles.club`.** The subdomain parser reads any single
-label under a club domain as a club, so that host means "the club called api" (404 in Production).
-Use the Container Apps name or a host outside the club domains.
+⚠ **Gotcha — `api.earlyeagles.club` is no club, but it's no club *host* either.** The subdomain
+parser used to read `api` as a club (404 in Production). Since P2-010.2, `api` is a reserved name, so
+the host means "no club", like the bare domain. Hosting the API there now works for platform paths.
+The Container Apps name is still the simplest choice.
 **Web side (P0-071.5).** [`proxy.ts`](../apps/web/proxy.ts) sends every `/api/*` request to
 [`lib/api/forwarding.ts`](../apps/web/lib/api/forwarding.ts): `/api/<path>?<query>` →
 `<EE_API_ORIGIN>/<path>?<query>`, keeping the browser's headers (including `Authorization`) and
