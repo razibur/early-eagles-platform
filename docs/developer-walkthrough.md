@@ -1421,6 +1421,19 @@ provisions a tenant row linked by `tenants.clerk_organization_id` (unique, nulla
    `admin`, `login`, `status`, the brand…). An organization called `admin` is acknowledged and
    skipped, like any other unusable slug. Before adding a name to the list, check that no live club
    already has it: the rule applies when a slug is chosen, not when a club is loaded.
+
+   **Suggesting a slug (P2-010.3).** [`SlugSuggestion.From`](../apps/api/src/EarlyEagles.Domain/Tenants/SlugSuggestion.cs)
+   turns a club's name into a slug to offer:
+   - Accents are folded (`Café` → `cafe`), and `ß`/`æ`/`ø`/`ł`/`&` are spelled out.
+   - Every other run of characters becomes one hyphen.
+   - Long names are cut at a word boundary to fit 63.
+   - A leading digit gets `club-` first (`club-24-hour-shuttlers`). A reserved or one-letter result
+     gets `-club` after (`admin-club`).
+   - A name with no Latin letters or digits (Bangla only) gives `null`, and the owner types one.
+
+   `Numbered(slug, n)` gives the next thing to offer when a slug is taken (`eagles-2`), still within
+   63. A fixed-seed test feeds 5,000 random names through both and checks that every result passes
+   `Tenant.IsValidSlug`.
 2. Asks [`IClerkTenantDirectory`](../apps/api/src/EarlyEagles.Application/Abstractions/Tenancy/IClerkTenantDirectory.cs)
    (a platform-level read across tenants) which tenant the organization already is, and whether
    another tenant owns the slug.
