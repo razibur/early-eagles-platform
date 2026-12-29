@@ -1254,6 +1254,21 @@ web side needs no secret of its own: a token is worthless unless the Testing API
 | P1-029.5 (new) | The journey spec: member RSVPs and reports a payment; admin confirms; the member's dues and year show it | P1-029.4 | Spec green locally |
 | P1-029.6 (new) | CI: the journey on PRs that touch `apps/` | P1-029.5 | Green on a PR |
 
+
+### Club subdomains (P2-010, split 2026-12-29)
+
+The format rules and the unique index already exist (P0-028, P0-031). Missing pieces: the
+platform's own names, the bare and `www` hosts, choosing a name from the club's name, and asking
+whether a name is free before sign-up commits to it.
+
+| ID | Task | Depends on | Acceptance |
+|---|---|---|---|
+| P2-010.1 | Reserved names (`www`, `api`, `admin`, `login`, the brand…) refused for new clubs, in the domain and so in the Clerk webhook | P0-028 | `Tenant.Create` and `IsValidSlug` refuse each; look-alikes (`www-badminton`) pass |
+| P2-010.2 | A host on a reserved label (`www.earlyeagles.club`) means "no club" in the API and web extractors; the web keeps a copy of the list, and a test compares the copies | P2-010.1 | `www.` resolves like the bare domain on both sides |
+| P2-010.3 | Suggest a slug from the club's name (accents folded, spaces to hyphens, trimmed to 63, not reserved) | P2-010.1 | "Café Shuttlers BD!" → `cafe-shuttlers-bd` |
+| P2-010.4 | `GET /slugs/{slug}`, anonymous and platform-level: free, invalid, reserved or taken, plus a suggestion when not free | P2-010.3 | Each answer tested; no tenant data beyond "taken" |
+| P2-010.5 | Web slug field for sign-up: live availability as the owner types (with P2-006's form) | P2-010.4, P2-006 | Field shows each state; browser-tested |
+
 ## Sequencing notes
 
 - **Backend solution skeleton (P0-020..P0-027) and frontend foundations (P0-064..P0-077) can run in parallel.** They meet at P0-039 (Clerk wiring) and P0-071 (auth fetch client).
