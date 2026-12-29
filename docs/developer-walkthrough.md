@@ -1434,6 +1434,18 @@ provisions a tenant row linked by `tenants.clerk_organization_id` (unique, nulla
    `Numbered(slug, n)` gives the next thing to offer when a slug is taken (`eagles-2`), still within
    63. A fixed-seed test feeds 5,000 random names through both and checks that every result passes
    `Tenant.IsValidSlug`.
+
+   **Is this subdomain free? (P2-010.4)** `GET /slugs/{slug}` (from the browser, `/api/slugs/…`)
+   answers `{ slug, status, suggestion }`. `status` is `Free`, `Invalid`, `Reserved` or `Taken`.
+   `suggestion` is a free slug to offer when the status isn't `Free`: `alpha-2`, `admin-club`, or one
+   built from the input. Send the club's name URL-encoded to get a slug for it: `Beta Badminton & Co!`
+   → `Invalid` with `beta-badminton-and-co`. Anonymous, and on the middleware's tenant-agnostic list
+   next to `/health` and the webhooks, so it works on the bare domain in Production. Every club row
+   counts as taken, active or not. Not rate-limited yet (P2-010.6).
+
+   ⚠ **Gotcha — enums go out as numbers unless told otherwise.** A response record's enum property
+   needs `[property: JsonConverter(typeof(JsonStringEnumConverter<T>))]`, as every other response
+   here has. Without it the web app gets `"status":3`. Test the raw body for the word.
 2. Asks [`IClerkTenantDirectory`](../apps/api/src/EarlyEagles.Application/Abstractions/Tenancy/IClerkTenantDirectory.cs)
    (a platform-level read across tenants) which tenant the organization already is, and whether
    another tenant owns the slug.
@@ -3790,6 +3802,7 @@ A quick index of the traps documented above, for when you hit the symptom:
 | journey spec: `getaddrinfo ENOTFOUND journey.localhost` | Playwright's `request` client uses Node's resolver, which doesn't map `*.localhost` on Windows | call `/api/*` from the page with `fetch` (§8) |
 | journey spec: an answer shown after the click is gone after `reload()` | the reload cancelled the in-flight PUT; the page had only updated optimistically (P1-029.5) | `await page.waitForResponse(...)` for the write, and check `ok()`, before reloading (§8) |
 | `the reserved names are exactly the API's` fails in `tenant-subdomain.spec.ts` | `ReservedSlugs.cs` and `apps/web/lib/tenancy/reserved-slugs.ts` differ (P2-010.2) | make the web copy match the API's list, same order |
+| an API response has `"status":3` where the web expects `"Taken"` | the enum property has no `JsonStringEnumConverter<T>` attribute (P2-010.4) | add `[property: JsonConverter(typeof(JsonStringEnumConverter<T>))]` to the record parameter |
 | API won't start: `Clerk:TestSigningKey is for the journey test only` | the journey test's key reached a host that isn't `ASPNETCORE_ENVIRONMENT=Testing` (P1-029.1) | remove the setting; it belongs only to the journey run |
 | Every Clerk session token → 401 though the signature is right | `Clerk:AuthorizedParties` missing the web origin the token's `azp` names (e.g. `http://localhost:3000`) | add the exact origin, no trailing slash (§8.6) |
 | Resend → 403 with error 1010 though the API key is right | the request has no `User-Agent` header | send one; the typed client registration adds `EarlyEagles/<version>` (§9.9) |

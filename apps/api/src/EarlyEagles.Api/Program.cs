@@ -129,6 +129,9 @@ app.UseMiddleware<TelemetryEnrichmentMiddleware>();
 
 app.MapHealthEndpoints();
 app.MapTenancyEndpoints();
+
+// Sign-up's "is this subdomain free?" (P2-010.4); anonymous, no club needed.
+app.MapSlugEndpoints();
 app.MapTenantMembersEndpoints();
 app.MapMeEndpoints();
 

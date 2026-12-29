@@ -105,6 +105,7 @@ public static class DependencyInjection
         // (P0-036.2). Scoped onto the request's context.
         services.AddScoped<ITenantRepository, EfTenantRepository>();
         services.AddScoped<IClerkTenantDirectory, EfClerkTenantDirectory>();
+        services.AddScoped<ISlugDirectory, EfSlugDirectory>();
 
         // Platform tenant reads for Stripe webhooks (P0-043.2), own context.
         services.AddScoped<IBillingTenantDirectory, EfBillingTenantDirectory>();

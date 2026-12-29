@@ -49,6 +49,15 @@ test.describe("journey stack", () => {
     await expect(page.getByText(JOURNEY_VENUE).first()).toBeVisible()
   })
 
+  test("sign-up's subdomain check reaches the database through the web app (P2-010.4)", async ({ page }) => {
+    await page.goto("/sign-in")
+    const check = (slug: string) =>
+      page.evaluate(async (s) => (await fetch(`/api/slugs/${encodeURIComponent(s)}`)).json(), slug)
+
+    expect(await check("journey")).toEqual({ slug: "journey", status: "Taken", suggestion: "journey-2" })
+    expect(await check("Journey Club!")).toEqual({ slug: "Journey Club!", status: "Invalid", suggestion: "journey-club" })
+  })
+
   test("the settings the specs sign with match what the API was given", () => {
     const payload = JSON.parse(Buffer.from(journeyToken("member").split(".")[1], "base64url").toString())
     const header = JSON.parse(Buffer.from(journeyToken("member").split(".")[0], "base64url").toString())

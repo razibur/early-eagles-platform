@@ -1268,6 +1268,7 @@ whether a name is free before sign-up commits to it.
 | P2-010.3 | Suggest a slug from the club's name (accents folded, spaces to hyphens, trimmed to 63, not reserved) | P2-010.1 | "Café Shuttlers BD!" → `cafe-shuttlers-bd` |
 | P2-010.4 | `GET /slugs/{slug}`, anonymous and platform-level: free, invalid, reserved or taken, plus a suggestion when not free | P2-010.3 | Each answer tested; no tenant data beyond "taken" |
 | P2-010.5 | Web slug field for sign-up: live availability as the owner types (with P2-006's form) | P2-010.4, P2-006 | Field shows each state; browser-tested |
+| P2-010.6 | Rate-limit the anonymous `GET /slugs/{slug}` per visitor. Behind the web app every call comes from one address, so the visitor's address must be forwarded and believed only with the proxy key, as the club host is (ADR-0016) | P2-010.4 | A burst from one visitor gets 429; another visitor is unaffected |
 
 ## Sequencing notes
 
