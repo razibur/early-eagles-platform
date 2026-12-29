@@ -40,6 +40,9 @@ public sealed class TenantResolutionMiddleware : IMiddleware
 
         // Third-party webhooks, authenticated by their own signatures.
         "/api/webhooks",
+
+        // Sign-up asks whether a subdomain is free before any club exists (P2-010.4).
+        "/slugs",
     ];
 
     private readonly ITenantLookup lookup;
