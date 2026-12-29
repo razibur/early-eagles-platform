@@ -7,7 +7,8 @@ namespace EarlyEagles.Domain.Tenants;
 /// entity outside of platform-level audit is scoped to a tenant. The slug is
 /// the DNS label used in tenant subdomains (<c>&lt;slug&gt;.earlyeagles.club</c>),
 /// so it follows RFC 1035 label rules: 2–63 ASCII chars, lowercase letter or
-/// digit, hyphens allowed between but not at the edges.
+/// digit, hyphens allowed between but not at the edges. A few labels are the
+/// platform's own and no club can take them (<see cref="ReservedSlugs"/>, P2-010.1).
 /// </summary>
 /// <remarks>
 /// P0-028.1 skeleton + P0-028.2 branding + P0-028.3 plan / status state machine.
@@ -455,6 +456,11 @@ public sealed class Tenant : AggregateRoot<Guid>, ITenantScoped
             {
                 return "Tenant slug must not contain consecutive hyphens.";
             }
+        }
+
+        if (ReservedSlugs.Contains(slug))
+        {
+            return $"Tenant slug '{slug}' is reserved for the platform.";
         }
 
         return null;

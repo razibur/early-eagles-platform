@@ -740,6 +740,14 @@ Roughly 30 tasks. Detail in [Implementation-Plan.md](Implementation-Plan.md#phas
 
 Public-facing surface (landing page, pricing, terms / privacy), tenant onboarding wizard, white-label settings, admin consoles, go-live quality bar. ~25 tasks.
 
+- `[~]` **P2-010** Subdomain assignment: tenant chooses slug; reserved-slug list enforced (split 2026-12-29; see the [Implementation-Plan appendix](./Implementation-Plan.md#club-subdomains-p2-010-split-2026-12-29))
+  - `[x]` **P2-010.1** Reserved names refused for new clubs (domain, and so the Clerk webhook)
+    ↳ verify: `dotnet test apps/api/tests/EarlyEagles.Tests.Unit --filter "FullyQualifiedName~ReservedSlug"` (19) + `dotnet test apps/api/tests/EarlyEagles.Tests.Integration --filter "FullyQualifiedName~An_Unusable_Slug"` (4). [`ReservedSlugs`](./apps/api/src/EarlyEagles.Domain/Tenants/ReservedSlugs.cs) lists 74 names: the platform's own hosts (`www`, `api`, `status`, `cdn`, `mail`…), words a visitor would read as the platform speaking (`admin`, `login`, `billing`, `support`, `sign-in`…) and the brand (`earlyeagles`). `Tenant`'s slug rules refuse them after the format checks, so `Tenant.Create` throws and `IsValidSlug` is false. The Clerk webhook therefore acknowledges an `organization.created` for `admin` or `www` without creating a club. Look-alikes pass (`www-badminton`, `admins-club`, `api2`), as do the existing slugs (`early-eagles`, `journey`, `alpha`, `beta`). Tests check that every listed name would otherwise be a valid slug (a typo reserves nothing) and that the list is sorted without duplicates. Mutation-checked (reserved check disabled → 7 unit + 2 webhook failures). API suites: 692 unit, 490 integration (7 bus tests skipped without the emulator). Release build clean.
+  - `[ ]` **P2-010.2** A host on a reserved label (`www.`) means "no club" in the API and web extractors; the copies of the list are compared by a test
+  - `[ ]` **P2-010.3** Suggest a slug from the club's name
+  - `[ ]` **P2-010.4** `GET /slugs/{slug}`: free, invalid, reserved or taken, with a suggestion
+  - `[ ]` **P2-010.5** Web slug field with live availability (with P2-006's sign-up form)
+
 ## Phase 3 — Real-time chat  ▱▱▱▱▱▱▱▱▱▱  0%
 
 In-app chat via SignalR. Per-tenant rooms, DMs, message history, basic moderation, plus the **reactions implementation** that ADR-0005 added. ~19 tasks. Detail: [Implementation-Plan §Phase 3](./Implementation-Plan.md#phase-3--real-time-chat). Related: [ADR-0005](./docs/adr/0005-light-social-layer.md).

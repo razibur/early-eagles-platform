@@ -165,6 +165,8 @@ public sealed class ClerkWebhookEndpointTests
     [Theory]
     [InlineData("Early_Eagles")]
     [InlineData("-bad-start")]
+    [InlineData("admin")] // reserved for the platform (P2-010.1)
+    [InlineData("www")]
     public async Task An_Unusable_Slug_Is_Acknowledged_Without_Creating_A_Tenant(string slug)
     {
         // Retrying can't fix the slug, so the delivery is acknowledged (and

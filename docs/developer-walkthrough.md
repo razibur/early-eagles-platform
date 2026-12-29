@@ -1410,7 +1410,11 @@ provisions a tenant row linked by `tenants.clerk_organization_id` (unique, nulla
 [`ClerkWebhookDispatcher`](../apps/api/src/EarlyEagles.Api/Webhooks/ClerkWebhookDispatcher.cs):
 
 1. Reads `data.id`, `data.slug` and `data.name`, and checks them with `Tenant.IsValidSlug` /
-   `IsValidDisplayName`.
+   `IsValidDisplayName`. Since P2-010.1 a valid slug is also not one of the platform's own names
+   ([`ReservedSlugs`](../apps/api/src/EarlyEagles.Domain/Tenants/ReservedSlugs.cs): `www`, `api`,
+   `admin`, `login`, `status`, the brand…). An organization called `admin` is acknowledged and
+   skipped, like any other unusable slug. Before adding a name to the list, check that no live club
+   already has it: the rule applies when a slug is chosen, not when a club is loaded.
 2. Asks [`IClerkTenantDirectory`](../apps/api/src/EarlyEagles.Application/Abstractions/Tenancy/IClerkTenantDirectory.cs)
    (a platform-level read across tenants) which tenant the organization already is, and whether
    another tenant owns the slug.
