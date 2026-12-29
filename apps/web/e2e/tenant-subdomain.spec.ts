@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs"
+import path from "node:path"
+
 import { expect, test } from "@playwright/test"
 
+import { RESERVED_SLUGS } from "../lib/tenancy/reserved-slugs"
 import { SUPPORTED_BASE_DOMAINS, extractTenantSlug } from "../lib/tenancy/subdomain"
 
 // P0-077.1 — the web app's slug extraction. Every case below is copied from
@@ -20,6 +24,8 @@ test.describe("extractTenantSlug matches the API's SubdomainExtractor", () => {
     ["early-eagles.localhost:3000", "early-eagles"],
     ["early-eagles.earlyeagles.club:443", "early-eagles"],
     ["EARLY-EAGLES.EARLYEAGLES.CLUB", "early-eagles"],
+    ["www-badminton.earlyeagles.club", "www-badminton"],
+    ["api2.localhost", "api2"],
   ]
   for (const [host, slug] of resolves) {
     test(`${host} → ${slug}`, () => {
@@ -48,12 +54,27 @@ test.describe("extractTenantSlug matches the API's SubdomainExtractor", () => {
     "[::1]",
     "[::1]:3000",
     "[2001:db8::1]:443",
+    // Reserved labels are the platform, like the bare domain (P2-010.2).
+    "www.earlyeagles.club",
+    "WWW.earlyeagles.club",
+    "api.earlyeagles.club",
+    "status.earlyeagles.club:443",
+    "www.localhost:3000",
   ]
   for (const host of rejects) {
     test(`${JSON.stringify(host)} → no tenant`, () => {
       expect(extractTenantSlug(host)).toBeNull()
     })
   }
+
+  test("the reserved names are exactly the API's", () => {
+    // The API's list is the authority; read it from its source.
+    const source = readFileSync(path.join(__dirname, "../../api/src/EarlyEagles.Domain/Tenants/ReservedSlugs.cs"), "utf8")
+    const block = source.slice(source.indexOf("All ="), source.indexOf("];"))
+    const api = [...block.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1])
+    expect(api.length).toBeGreaterThan(50)
+    expect([...RESERVED_SLUGS]).toEqual(api)
+  })
 
   test("supports both prod and dev base domains", () => {
     expect(SUPPORTED_BASE_DOMAINS).toContain("earlyeagles.club")
@@ -71,6 +92,12 @@ test.describe("tenant context", () => {
     await page.goto(`http://alpha.localhost:${port}/`)
     await expect(page.locator("header [data-tenant-slug]")).toHaveAttribute("data-tenant-slug", "alpha")
     await expect(page.locator("header [data-tenant-slug]")).toHaveText("alpha")
+  })
+
+  test("www. is the platform, like the bare host (P2-010.2)", async ({ page }) => {
+    await page.goto(`http://www.localhost:${port}/`)
+    await expect(page.locator("header [data-tenant-slug]")).toHaveCount(0)
+    await expect(page.locator("header").getByText("Club HQ", { exact: true })).toBeVisible()
   })
 
   test("the bare host has no tenant", async ({ page }) => {

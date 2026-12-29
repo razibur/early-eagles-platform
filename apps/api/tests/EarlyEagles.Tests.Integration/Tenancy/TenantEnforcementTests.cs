@@ -18,6 +18,10 @@ public class TenantEnforcementTests
     private const string KnownSlug = "early-eagles";
     private static readonly Guid KnownTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
+    // A club the lookup would find under a reserved name, as if one slipped in
+    // before the name was reserved. The host rule must stop it first (P2-010.2).
+    private static readonly Guid ReservedNameTenantId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
     [Fact]
     public async Task Production_Missing_Subdomain_On_Tenant_Path_Returns_400()
     {
@@ -66,6 +70,23 @@ public class TenantEnforcementTests
         Assert.DoesNotContain("Tenant not found", await response.Content.ReadAsStringAsync());
     }
 
+    [Theory]
+    [InlineData("www.localhost")]
+    [InlineData("WWW.localhost:8080")]
+    public async Task Production_Reserved_Label_Is_Treated_Like_The_Bare_Domain(string host)
+    {
+        using var factory = new ProductionFactory();
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Host = host;
+
+        var response = await client.GetAsync(new Uri("/whoami", UriKind.Relative));
+
+        // "Not specified" (400), as for localhost: never "not found", and never
+        // the club the lookup holds under that name.
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Tenant not specified", await response.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task Production_Health_Endpoint_Is_Reachable_Without_A_Tenant()
     {
@@ -104,6 +125,7 @@ public class TenantEnforcementTests
 
         var fake = new FakeTenantLookup();
         fake.Register(KnownSlug, KnownTenantId);
+        fake.Register("www", ReservedNameTenantId);
         services.RemoveAll<ITenantLookup>();
         services.AddSingleton<ITenantLookup>(fake);
 

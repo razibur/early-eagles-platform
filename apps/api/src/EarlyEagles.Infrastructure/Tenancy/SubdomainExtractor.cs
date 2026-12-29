@@ -1,3 +1,5 @@
+using EarlyEagles.Domain.Tenants;
+
 namespace EarlyEagles.Infrastructure.Tenancy;
 
 /// <summary>
@@ -7,6 +9,10 @@ namespace EarlyEagles.Infrastructure.Tenancy;
 /// <see cref="EarlyEagles.Domain.Tenants.Tenant"/>'s slug rules is intentionally
 /// out of scope — the tenant-resolution middleware (P0-031.2) does the actual
 /// DB lookup, and an invalid format simply yields a lookup miss.
+/// <para>A reserved label (<see cref="ReservedSlugs"/>, P2-010.2) is not a club
+/// either: <c>www.earlyeagles.club</c> is the platform, the same as the bare
+/// domain, and never a "no such club" 404. The web app's
+/// <c>extractTenantSlug</c> keeps the same rule with its own copy of the list.</para>
 /// </summary>
 public static class SubdomainExtractor
 {
@@ -49,7 +55,14 @@ public static class SubdomainExtractor
                 return false;
             }
 
-            slug = prefix.ToLowerInvariant();
+            var label = prefix.ToLowerInvariant();
+            if (ReservedSlugs.Contains(label))
+            {
+                // The platform's own host (www.earlyeagles.club), not a club.
+                return false;
+            }
+
+            slug = label;
             return true;
         }
 

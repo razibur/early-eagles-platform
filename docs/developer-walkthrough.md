@@ -539,6 +539,12 @@ skips `_next/static`, `_next/image`, `sw.js`, the manifest and anything with a f
   rejected. [`e2e/tenant-subdomain.spec.ts`](../apps/web/e2e/tenant-subdomain.spec.ts) runs **every
   case from the API's `SubdomainExtractorTests`** against it (29 pure-function tests, run once), so
   the two can't drift silently.
+- **Reserved labels are the platform (P2-010.2).** On both sides, a host whose label is one of the
+  platform's own names (`www`, `api`, `status`…) gives no tenant, exactly like the bare domain. So
+  `www.earlyeagles.club` is the marketing site and never "no such club" (the API answers 400 "not
+  specified", not 404). The web app keeps a copy of the API's list in
+  [`lib/tenancy/reserved-slugs.ts`](../apps/web/lib/tenancy/reserved-slugs.ts). A spec reads
+  `ReservedSlugs.cs` and fails when the copies differ, so **change both together**.
 - **The client can't choose a tenant.** The proxy deletes any incoming `x-ee-tenant-slug` before
   setting its own. A spoofed header on a bare host yields no tenant, and on `alpha.localhost` yields
   `alpha`.
@@ -3770,6 +3776,7 @@ A quick index of the traps documented above, for when you hit the symptom:
 | `--seed-journey` says it drops only a database whose name contains 'journey' | the connection string points at another database, e.g. your dev `earlyeagles` (P1-029.4) | point it at `earlyeagles_journey`; the journey's database is dropped on every run |
 | journey spec: `getaddrinfo ENOTFOUND journey.localhost` | Playwright's `request` client uses Node's resolver, which doesn't map `*.localhost` on Windows | call `/api/*` from the page with `fetch` (§8) |
 | journey spec: an answer shown after the click is gone after `reload()` | the reload cancelled the in-flight PUT; the page had only updated optimistically (P1-029.5) | `await page.waitForResponse(...)` for the write, and check `ok()`, before reloading (§8) |
+| `the reserved names are exactly the API's` fails in `tenant-subdomain.spec.ts` | `ReservedSlugs.cs` and `apps/web/lib/tenancy/reserved-slugs.ts` differ (P2-010.2) | make the web copy match the API's list, same order |
 | API won't start: `Clerk:TestSigningKey is for the journey test only` | the journey test's key reached a host that isn't `ASPNETCORE_ENVIRONMENT=Testing` (P1-029.1) | remove the setting; it belongs only to the journey run |
 | Every Clerk session token → 401 though the signature is right | `Clerk:AuthorizedParties` missing the web origin the token's `azp` names (e.g. `http://localhost:3000`) | add the exact origin, no trailing slash (§8.6) |
 | Resend → 403 with error 1010 though the API key is right | the request has no `User-Agent` header | send one; the typed client registration adds `EarlyEagles/<version>` (§9.9) |
