@@ -1,3 +1,4 @@
+using EarlyEagles.Api.RateLimiting;
 using EarlyEagles.Application.Tenants;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,7 +11,7 @@ namespace EarlyEagles.Api.Tenancy;
 /// account exists. It says only free, invalid, reserved or taken, plus a
 /// free slug to offer. "Taken" reveals nothing a visitor couldn't learn by
 /// opening the address. Pass a club's name (URL-encoded) to get a slug built
-/// from it.
+/// from it. Limited per visitor (P2-010.6).
 /// </summary>
 public static class SlugEndpoints
 {
@@ -23,6 +24,7 @@ public static class SlugEndpoints
         routes
             .MapGet($"{Route}/{{slug}}", CheckAsync)
             .AllowAnonymous()
+            .RequireRateLimiting(RateLimitingExtensions.SlugCheckPolicy)
             .WithName("CheckSlug")
             .WithTags("Sign-up");
 

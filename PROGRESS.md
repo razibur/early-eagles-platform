@@ -758,7 +758,16 @@ Public-facing surface (landing page, pricing, terms / privacy), tenant onboardin
 
       [`EfSlugDirectory`](./apps/api/src/EarlyEagles.Infrastructure/Tenants/EfSlugDirectory.cs) checks every club row past the query filter, on the unique index. Integration tests against Postgres: each status; a URL-encoded club name; in Production on the bare host with no token it answers (no 400 from the club gate, no 401). Journey smoke: `/api/slugs/journey` from the club page → `Taken` / `journey-2` through the web app's forwarding. Mutation-checked (`/slugs` taken off the tenant-agnostic list → the Production test fails; `IgnoreQueryFilters` dropped → 3 failures). **Found:** the status first went out as a number (`3`); it now uses `JsonStringEnumConverter` like the API's other enums. Not rate-limited yet: P2-010.6. API suites: 746 unit, 499 integration (7 bus tests skipped without the emulator). Release build clean.
   - `[ ]` **P2-010.5** Web slug field with live availability (with P2-006's sign-up form)
-  - `[ ]` **P2-010.6** Rate-limit the anonymous slug check per visitor (the visitor's address forwarded with the proxy key)
+  - `[x]` **P2-010.6** Rate-limit the anonymous slug check per visitor (the visitor's address forwarded with the proxy key)
+    ↳ verify: `dotnet test apps/api/tests/EarlyEagles.Tests.Integration --filter "FullyQualifiedName~SlugRateLimit"` (4) + `dotnet test apps/api/tests/EarlyEagles.Tests.Unit --filter "FullyQualifiedName~ClientAddressParsing"` (11) + `npx playwright test e2e/api-forwarding.spec.ts --project=desktop` (10).
+      - **Web:** [`forwardedHeaders`](./apps/web/lib/api/forwarding.ts) sends `X-EE-Client-IP`, the first `X-Forwarded-For` entry when it looks like an IP, and replaces any copy the browser sent.
+      - **API:** [`ForwardedTenantHostMiddleware`](./apps/api/src/EarlyEagles.Api/Tenancy/ForwardedTenantHostMiddleware.cs) makes that header `Connection.RemoteIpAddress` only with the right proxy key: exactly one IPv4/IPv6 address, no lists. The header is stripped from every request.
+      - **Limit:** [`RateLimitingExtensions`](./apps/api/src/EarlyEagles.Api/RateLimiting/RateLimitingExtensions.cs) adds the `slug-check` fixed-window policy per visitor address (`RateLimits:SlugCheckPermitLimit` / `…WindowSeconds`, default 30 per 60 s, validated at startup) on `GET /slugs/{slug}`. Over the limit: 429 problem JSON with `Retry-After`.
+      - **Integration (limit 3):** the 4th call from one visitor → 429, while another visitor gets 200. Without the key, or with a wrong one, a new claimed address on every call still counts as one visitor. `/health` isn't limited.
+      - **Web:** the browser's own `X-EE-Client-IP` is replaced by the socket address under `next start`.
+      - **Mutation-checked:** trusting the address without the key → 2 failures; the endpoint's limit removed → 3.
+      - **Known limit:** under a bare `next start` the client can set `X-Forwarded-For`; on Vercel the first entry is Vercel's (walkthrough).
+      - **Suites:** journey 10/10 with the header flowing. API: 757 unit, 503 integration (7 bus tests skipped without the emulator). Release build clean.
 
 ## Phase 3 — Real-time chat  ▱▱▱▱▱▱▱▱▱▱  0%
 

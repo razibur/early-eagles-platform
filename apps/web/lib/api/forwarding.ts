@@ -10,6 +10,8 @@
 export const API_PREFIX = "/api"
 export const PROXY_KEY_HEADER = "x-ee-proxy-key"
 export const FORWARDED_HOST_HEADER = "x-forwarded-host"
+/** The visitor's IP address, for the API's per-visitor rate limits (P2-010.6). */
+export const CLIENT_ADDRESS_HEADER = "x-ee-client-ip"
 
 export type ApiForwarding = { origin: URL; key: string }
 
@@ -46,11 +48,26 @@ export function apiTarget(pathname: string, search: string, origin: URL): URL {
   return new URL(`${rest}${search}`, origin)
 }
 
+/**
+ * The visitor's address: the first entry of X-Forwarded-For, when it looks
+ * like an IP address (the API parses it properly). On Vercel that header is
+ * written by Vercel's edge, so the first entry is the visitor. Under a bare
+ * `next start` a client could set it themselves; the limit is then per
+ * claimed address, which a deployment behind Vercel doesn't have.
+ */
+export function clientAddress(incoming: Headers): string | null {
+  const first = incoming.get("x-forwarded-for")?.split(",")[0]?.trim()
+  return first && /^[0-9a-fA-F:.]{2,45}$/.test(first) ? first : null
+}
+
 /** The request headers sent on: the browser's own, minus anything it may not choose. */
 export function forwardedHeaders(incoming: Headers, host: string, key: string): Headers {
   const headers = new Headers(incoming)
+  const visitor = clientAddress(incoming)
   headers.delete(PROXY_KEY_HEADER)
+  headers.delete(CLIENT_ADDRESS_HEADER)
   headers.set(FORWARDED_HOST_HEADER, host)
   headers.set(PROXY_KEY_HEADER, key)
+  if (visitor) headers.set(CLIENT_ADDRESS_HEADER, visitor)
   return headers
 }
