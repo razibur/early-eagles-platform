@@ -97,6 +97,30 @@ public class SubdomainExtractorTests
     }
 
     [Theory]
+    [InlineData("www.earlyeagles.club")]
+    [InlineData("WWW.earlyeagles.club")]
+    [InlineData("api.earlyeagles.club")]
+    [InlineData("status.earlyeagles.club:443")]
+    [InlineData("www.localhost:3000")]
+    public void Rejects_A_Reserved_Label_Like_The_Bare_Domain(string host)
+    {
+        // P2-010.2 — the platform's own hosts, never a club.
+        var ok = SubdomainExtractor.TryExtract(host, out var slug);
+
+        Assert.False(ok);
+        Assert.Equal(string.Empty, slug);
+    }
+
+    [Theory]
+    [InlineData("www-badminton.earlyeagles.club", "www-badminton")]
+    [InlineData("api2.localhost", "api2")]
+    public void A_Label_That_Only_Contains_A_Reserved_Word_Is_A_Club(string host, string expected)
+    {
+        Assert.True(SubdomainExtractor.TryExtract(host, out var slug));
+        Assert.Equal(expected, slug);
+    }
+
+    [Theory]
     [InlineData(".earlyeagles.club")]
     [InlineData(".localhost")]
     public void Rejects_Empty_Prefix(string host)

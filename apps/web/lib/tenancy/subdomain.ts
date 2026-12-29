@@ -3,6 +3,9 @@
 // SubdomainExtractor.cs): same base domains, one label only, lowercased. The
 // API stays the authority on which tenant a request belongs to; the web app
 // uses the slug to render, never to authorise.
+// A reserved label (www, api, status…) is the platform, not a club (P2-010.2).
+import { isReservedSlug } from "./reserved-slugs"
+
 export const SUPPORTED_BASE_DOMAINS = ["earlyeagles.club", "localhost"] as const
 
 /** Request header the proxy sets; any copy sent by the client is dropped first. */
@@ -20,7 +23,8 @@ export function extractTenantSlug(host: string | null | undefined): string | nul
     const prefix = hostOnly.slice(0, -suffix.length)
     // Empty: the bare base domain. A dot: a nested subdomain, not supported.
     if (!prefix || prefix.includes(".")) return null
-    return prefix.toLowerCase()
+    const label = prefix.toLowerCase()
+    return isReservedSlug(label) ? null : label
   }
   return null
 }
